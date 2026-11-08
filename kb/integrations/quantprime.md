@@ -2,7 +2,7 @@
 
 How QuantPrime, TickLine's first consumer, plugs into it. Everything QuantPrime-specific lives here, so the library docs stay consumer-neutral (D-T1).
 
-- **Today** QuantPrime's own frontend still draws charts with KLineChart directly. Swapping to TickLine is planned for QuantPrime v1.5 (QuantPrime D-069). The TickLine demo already runs against the QuantPrime backend.
+- **Today** QuantPrime's Backtester Results screen runs on TickLine: a `ChartManager` grid of four charts (QuantPrime D-086). Other QuantPrime charts still use KLineChart directly. QuantPrime links the package (`file:../../TickLine`) and dedupes `klinecharts` in Vite. The TickLine demo already runs against the QuantPrime backend.
 - **The adapter** lives in the TickLine demo: [demo/src/adapters/QuantPrimeDatafeed.ts](../../demo/src/adapters/QuantPrimeDatafeed.ts) with [qp-shared.ts](../../demo/src/adapters/qp-shared.ts). It is not part of the published library.
 
 ---
@@ -13,7 +13,7 @@ How QuantPrime, TickLine's first consumer, plugs into it. Everything QuantPrime-
 |---|---|
 | `Datafeed.getBars` | `GET /api/history?token&tf&days`. TickLine asks for a range; the adapter converts it with `days = ceil((to − from) / 86_400_000)` (R-T3). |
 | `Datafeed.subscribe` | `/ws/ticks`. It streams **quote ticks, not bars**, so the adapter builds bars with `BarBuilder`, passing the NSE session (09:15–15:30 IST) so live 1h/30m bars line up with the backend's buckets. |
-| `SeriesSource` | **Nothing yet.** QuantPrime has no `/series` endpoint, so Tier-2 series can't be used. Tier-1 built-in indicators work with no backend changes. A strategy's `plot()` output (QuantPrime LLD-3 §7) is not a general indicator service. |
+| `SeriesSource` | **Not needed for backtests.** Results plots each run's `plot()` output with `plotSeries` directly (no spec). A live `/series` endpoint doesn't exist yet. Tier-1 built-in indicators work with no backend changes. A strategy's `plot()` output (QuantPrime LLD-3 §7) is not a general indicator service. |
 | `Storage` | QuantPrime's SQLite key-value store (its D-024). TickLine hands back a JSON snapshot; QuantPrime decides where it's saved. |
 | `SessionSpec` | NSE 09:15–15:30 IST now; MCX and 24h crypto when those markets arrive. |
 

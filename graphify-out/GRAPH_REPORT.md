@@ -1,208 +1,370 @@
-# Graph Report - TickLine  (2026-10-04)
+# Graph Report - TickLine  (2026-10-31)
 
 ## Corpus Check
-- Corpus is ~49,441 words - fits in a single context window. You may not need a graph.
+- 91 files · ~108,932 words
+- Verdict: corpus is large enough that graph structure adds value.
+- Unclassified: 7 file(s) not represented in the graph (top: (none) 4, .css 2, .lock 1)
 
 ## Summary
-- 712 nodes · 1555 edges · 35 communities (26 shown, 9 thin omitted)
-- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 60 edges (avg confidence: 0.81)
-- Token cost: 179,623 input · 0 output
+- 1585 nodes · 4084 edges · 70 communities (57 shown, 13 thin omitted)
+- Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 219 edges (avg confidence: 0.82)
+- Token cost: 0 input · 0 output
+
+## Graph Freshness
+- Built from commit: `72f0de9f`
+- Run `git rev-parse HEAD` and compare to check if the graph is stale.
+- Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- Adapter Seams & Aggregation
-- Trade Annotations & Overlays
-- Time, Sessions & Datafeeds
-- Python Widget Tests
-- Demo Data Adapters
-- Library Package Config
-- ChartController Core & Contracts
-- Grid Demo UI
-- Demo Package Config
-- BacktestView Component
-- Docs & Engine Decisions
-- SyncController Event Replay
-- ChartManager & Sync Flags
-- Library TS Config
-- Demo TS Config
-- ChartController Stubs & Theme
-- Drawing Lifecycle
-- Sync Test Fakes
-- Bar Replay Feed
-- Notebook & QP Integration
-- Demo Pages
-- Panes & Indicators
-- Layout Serialize & View
-- Tier-2 Series & MTF
-- SharedDatafeed Hub
-- Sync Binder Wiring
-- Sync Principles
-- Product Overview
-- React Wrapper
-- Backtest POC Deliverables
-- Anywidget Model
-- Layout Snapshot Schema
-- Widget Package Node
+- __init__.py
+- widget.js
+- registerBuiltinOverlays
+- session.ts
+- il
+- package.json
+- BacktestView
+- get
+- backtest.ts
+- PaneId
+- grid.ts
+- ChartController
+- ReplayDatafeed
+- react.tsx
+- demo/package.json
+- main.ts
+- Bugs
+- DECISIONS
+- SyncConfig
+- TradeLayer
+- n
+- constructor
+- ARCHITECTURE (v1)
+- ReplayController
+- .renderStudy
+- compilerOptions
+- compilerOptions
+- drawings.ts
+- sync
+- Bar
+- .changed
+- SyncController
+- v9 engine facts
+- grid.html (multi-chart grid page)
+- restore
+- Three adapter seams
+- tradeLayer.test.ts
+- tickline-widget
+- addIndicator
+- Glossary
+- index.ts
+- ContextMenu.ts
+- .ensureAction
+- changed
+- an
+- ChartController.ts
+- Seven inviolable rules
+- ChartController
+- SharedDatafeed
+- tickline-widget
+- Adapters (Datafeed, SeriesSource, Storage)
+- Datafeed interface
+- bugfixes.test.ts
+- ChartManager
+- BacktestView
+- tickline-widget (Jupyter)
+- overlays.ts
+- .restore
+- SettingsDialog.ts
+- h
+- Period
+- Panels.ts
+- theme.ts
+- .addChart
+- LegendHandle
+- ChartManager.ts
 
 ## God Nodes (most connected - your core abstractions)
-1. `ChartController` - 121 edges
-2. `Bar` - 43 edges
-3. `BacktestView` - 39 edges
-4. `Period` - 39 edges
-5. `ReplayDatafeed` - 30 edges
-6. `ChartManager` - 29 edges
-7. `MultiPeriodAggregator` - 27 edges
-8. `TradeLayer` - 23 edges
-9. `SyncController` - 22 edges
-10. `SessionClock` - 20 edges
+1. `ChartController` - 203 edges
+2. `Period` - 50 edges
+3. `Bar` - 50 edges
+4. `h()` - 46 edges
+5. `ChartManager` - 43 edges
+6. `openDrawingSettings()` - 32 edges
+7. `BacktestView` - 31 edges
+8. `ReplayController` - 31 edges
+9. `Unsubscribe` - 30 edges
+10. `constructor()` - 29 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `SyncController` --semantically_similar_to--> `ChartSyncController (proposed)`  [INFERRED] [semantically similar]
-  src/SyncController.ts → kb/chart_library_analysis.md
-- `Bar replay (replay/play/pause/step/goto_trade)` --references--> `ReplayDatafeed`  [INFERRED]
-  python/README.md → src/ReplayDatafeed.ts
-- `Standalone IIFE bundle (global TickLine)` --references--> `BacktestView`  [EXTRACTED]
-  kb/API.md → src/BacktestView.ts
-- `tickline-widget (Jupyter backtest chart)` --references--> `BacktestView`  [INFERRED]
-  python/README.md → src/BacktestView.ts
-- `Backtest toolkit (markers, position boxes, levels, bar replay)` --references--> `BacktestView`  [INFERRED]
-  README.md → src/BacktestView.ts
+- `Option C — backtest viewer (no backend)` --references--> `BacktestView`  [INFERRED]
+  demo/README.md → src/BacktestView.ts
+- `What the demo exercises` --references--> `createChart()`  [INFERRED]
+  demo/README.md → src/ChartController.ts
+- `grid.html (multi-chart grid page)` --references--> `ChartManager`  [INFERRED]
+  demo/grid.html → src/ChartManager.ts
+- `backtest.html (BacktestView demo page)` --references--> `BacktestView`  [EXTRACTED]
+  demo/backtest.html → src/BacktestView.ts
+- `TickLine — Demo` --references--> `BarBuilder`  [INFERRED]
+  demo/README.md → src/BarBuilder.ts
 
 ## Import Cycles
 - None detected.
 
 ## Hyperedges (group relationships)
-- **TickLine three adapter seams** — kb_api_datafeed, kb_api_seriessource, kb_api_storage, src_chartcontroller_chartcontroller [EXTRACTED 1.00]
-- **Derive-from-base multi-chart data pipeline** — src_chartmanager_chartmanager, src_shareddatafeed_createshareddatafeed, src_aggregation_multiperiodaggregator, src_session_sessionclock, kb_chartmanager_d_cm1, kb_chartmanager_d_cm2, kb_chartmanager_d_cm3 [EXTRACTED 1.00]
-- **Backtest and bar-replay toolkit** — src_backtestview_backtestview, src_replaydatafeed_replaydatafeed, src_staticdatafeed_staticdatafeed, src_tradelayer_tradelayer, kb_api_tickline_widget, kb_klinechart_mapping_annotation_visibility_rule [EXTRACTED 1.00]
+- **Adapter seams feeding a ChartController** — kb_architecture_datafeed, kb_architecture_seriessource, kb_architecture_storage, kb_api_chartcontroller [EXTRACTED 1.00]
+- **Grid live-data derivation pipeline** — kb_chartmanager_shareddatafeed, kb_chartmanager_multiperiodaggregator, kb_chartmanager_sessionclock, kb_chartmanager_hybrid_forming_bar, kb_chartmanager_chartmanager [EXTRACTED 1.00]
 - **TickLine demo pages (single chart, grid, backtest)** — demo_index, demo_grid, demo_backtest, demo_readme_tickline_demo [EXTRACTED 1.00]
-- **BacktestView surfaces (browser demo + Jupyter widget + bar replay)** — src_backtestview_backtestview, demo_backtest, python_readme_tickline_widget, python_readme_bar_replay, readme_backtest_toolkit [INFERRED 0.85]
-- **Datafeed adapter implementations** — readme_adapter_pattern, demo_src_adapters_quantprimedatafeed_createquantprimedatafeed, demo_src_adapters_mockdatafeed_createmockdatafeed, src_staticdatafeed_staticdatafeed, src_replaydatafeed_replaydatafeed [INFERRED 0.75]
+- **Backtest toolkit components** — kb_api_backtestview, kb_api_staticdatafeed, kb_api_replaydatafeed, kb_api_trade_annotations, kb_api_jupyter_widget [INFERRED 0.85]
 
-## Communities (35 total, 9 thin omitted)
+## Communities (70 total, 13 thin omitted)
 
-### Community 0 - "Adapter Seams & Aggregation"
-Cohesion: 0.07
-Nodes (38): Datafeed, SeriesSource, Storage, PeriodState, BacktestAnnotations, BacktestViewOptions, SPEEDS, Cell (+30 more)
-
-### Community 1 - "Trade Annotations & Overlays"
-Cohesion: 0.05
-Nodes (33): data, view, Trade annotations (markers, positions, levels), Backtest toolkit (bounded feeds, annotations, BacktestView), Drawing/overlay framework (registerOverlay), Custom overlays rect, tlMarker, tlPosition, tlLevel, DrawTool to v9 overlay name map, LOSS (+25 more)
-
-### Community 2 - "Time, Sessions & Datafeeds"
-Cohesion: 0.07
-Nodes (27): Datafeed adapter (getBars/subscribe/getRange), periodToMs helper, SessionSpec (trading hours), QuantPrime adapters (/history, /ws/ticks, SQLite KV), QuantPrimeDatafeed demo adapter, vitest, CloseCb, MultiPeriodAggregator (+19 more)
-
-### Community 3 - "Python Widget Tests"
+### Community 0 - "__init__.py"
 Cohesion: 0.07
 Nodes (21): bars(), decode(), test_bars_to_bytes_column_major_sorted_and_volume_default(), test_bars_to_bytes_ts_column_and_missing_ohlc(), test_prev_day_levels_split_in_ist(), test_to_ms_naive_aware_and_epoch(), test_trades_backtesting_py_shape(), test_trades_generic_shape() (+13 more)
 
-### Community 4 - "Demo Data Adapters"
-Cohesion: 0.06
-Nodes (35): genBars(), PERIOD_MS, rng(), parseTs(), resolveToken(), TOKENS, createQuantPrimeDatafeed(), HistoryResponse (+27 more)
+### Community 1 - "widget.js"
+Cohesion: 0.03
+Nodes (44): ao(), applyDrawingVisibility(), applyPriceScale(), Be(), br(), bs(), centerOn(), Ci() (+36 more)
 
-### Community 5 - "Library Package Config"
+### Community 2 - "registerBuiltinOverlays"
+Cohesion: 0.38
+Nodes (10): boxFigures(), labelFigures(), levelFigures(), markerFigures(), positionFigures(), registerBuiltinOverlays(), segmentFigures(), text() (+2 more)
+
+### Community 3 - "session.ts"
+Cohesion: 0.11
+Nodes (19): Cache, ReplayControllerOptions, DEFAULT_DAYS, fmtCache, formatter(), Interval, MS, parseHm() (+11 more)
+
+### Community 4 - "il"
+Cohesion: 0.08
+Nodes (35): Ai(), Bn(), buildReplay(), clockText(), defaultReplayStart(), dispose(), emitState(), fa() (+27 more)
+
+### Community 5 - "package.json"
 Cohesion: 0.04
 Nodes (45): description, devDependencies, jsdom, klinecharts, tsup, @types/react, typescript, vitest (+37 more)
 
-### Community 6 - "ChartController Core & Contracts"
-Cohesion: 0.08
-Nodes (10): Storage adapter (load/save JSON), TickLineError, Pane lifecycle (lazy panes, sticky, auto-remove), setLoadDataCallback Forward/Backward semantics, prependData limitation (v9 updateData append-only), tickline/react TickLineChart component, ChartController, toKLine() (+2 more)
+### Community 6 - "BacktestView"
+Cohesion: 0.22
+Nodes (3): BacktestView, Model, render()
 
-### Community 7 - "Grid Demo UI"
-Cohesion: 0.08
-Nodes (24): applyLayout(), buildCell(), Cell, cells, DARK, DEFAULT_TF, defaultsFor(), gridEl (+16 more)
+### Community 7 - "get"
+Cohesion: 0.14
+Nodes (20): As(), bi(), Ds(), Es(), fromV9Points(), ft(), get(), Ji() (+12 more)
 
-### Community 8 - "Demo Package Config"
+### Community 8 - "backtest.ts"
+Cohesion: 0.17
+Nodes (10): data, view, BacktestAnnotations, LevelRec, MarkerRec, PositionRec, LevelLine, Marker (+2 more)
+
+### Community 9 - "PaneId"
+Cohesion: 0.15
+Nodes (14): allocSeries(), applyPoints(), bindSeries(), fmt(), free, live, registerTemplate(), seriesInstance() (+6 more)
+
+### Community 10 - "grid.ts"
+Cohesion: 0.08
+Nodes (29): addSel, applyLayout(), buildCell(), cells, DARK, DEFAULT_TF, defaultsFor(), el() (+21 more)
+
+### Community 11 - "ChartController"
+Cohesion: 0.13
+Nodes (14): ChartController, ChartManager, KLineChart v9.8.12, LayoutSnapshot / serialize-restore, Panes, tickline/react wrapper, Standalone IIFE bundle, SyncConfig (+6 more)
+
+### Community 13 - "react.tsx"
+Cohesion: 0.08
+Nodes (26): react, createChart(), noop(), TickLineChart(), useActiveChart(), useChartObjects(), useChartValues(), useLayoutState() (+18 more)
+
+### Community 14 - "demo/package.json"
 Cohesion: 0.08
 Nodes (21): dependencies, klinecharts, devDependencies, cross-env, typescript, vite, klinecharts, typescript (+13 more)
 
-### Community 9 - "BacktestView Component"
-Cohesion: 0.22
-Nodes (5): BacktestView, h(), injectCss(), decodeBars(), render()
+### Community 15 - "main.ts"
+Cohesion: 0.05
+Nodes (35): createDemoStudies(), SWINGS, barAt(), createMockDatafeed(), genBars(), PERIOD_MS, priceAt(), symbolSeed() (+27 more)
 
-### Community 10 - "Docs & Engine Decisions"
+### Community 16 - "Bugs"
+Cohesion: 0.15
+Nodes (15): Bugs audit 2026-10-04, BUG-02 fixed 7-day window, BUG-03 dead live stream after jumpTo, BUG-06 indicator remove not synced, BUG-07 60ms echo timer, BUG-10 Loading overlay after dispose, Bugs, ChartManager (+7 more)
+
+### Community 17 - "DECISIONS"
 Cohesion: 0.16
-Nodes (14): TickLine API Reference, TickLine Locked Architecture (v1), Chart Library Analysis: KLineChart vs Lightweight Charts, KLineChart, KLineChart Pro (Datafeed interface), TradingView Lightweight Charts, ChartManager Spec / Plan, TickLine to KLineChart v9 API Mapping (+6 more)
+Nodes (13): Other analysis (LWC wrappers survey), Lightweight Charts wrappers survey (React, Streamlit, Python), Original spike (superseded), TradingView Lightweight Charts internals notes, D-CM1 Derive higher TFs from 1m, D-CM2 Forming bar provisional then rebuilt from 1m, D-CM5 One SharedDatafeed per manager, DECISIONS (+5 more)
 
-### Community 11 - "SyncController Event Replay"
-Cohesion: 0.22
-Nodes (4): Linked-cursor crosshair overlay (setCrosshair), setVisibleRange via setBarSpace + scrollToTimestamp, SyncController, setup()
+### Community 18 - "SyncConfig"
+Cohesion: 0.25
+Nodes (3): SyncBinder, LayoutState, SyncConfig
 
-### Community 12 - "ChartManager & Sync Flags"
+### Community 20 - "n"
+Cohesion: 0.08
+Nodes (42): aa(), ae(), dt(), _e(), ea(), getObjects(), gr(), i() (+34 more)
+
+### Community 21 - "constructor"
+Cohesion: 0.09
+Nodes (32): armLive(), barsChanged(), clear(), clearData(), constructor(), emitError(), fe(), feedRange() (+24 more)
+
+### Community 22 - "ARCHITECTURE (v1)"
+Cohesion: 0.26
+Nodes (15): API Reference & Usage Guide, ARCHITECTURE (v1), Drawing/overlay framework, Open risks (custom tools, frozen v9, volume profile perf), Chart Library Analysis, KLineChart Pro (single-chart shell, Datafeed pattern), Progress 2026-10-04 (archived), KB Archive index (+7 more)
+
+### Community 23 - "ReplayController"
 Cohesion: 0.17
-Nodes (4): SyncConfig (7 sync flags), Grid layout presets (demo grid.ts, 12 presets), ChartManager, GridSnapshot
+Nodes (3): attachReplayToManager(), ReplayController, lowerBound()
 
-### Community 13 - "Library TS Config"
+### Community 24 - ".renderStudy"
+Cohesion: 0.33
+Nodes (3): effectiveStyle(), styledShapes(), PaneOptions
+
+### Community 25 - "compilerOptions"
 Cohesion: 0.12
 Nodes (16): compilerOptions, declaration, esModuleInterop, forceConsistentCasingInFileNames, jsx, lib, module, moduleResolution (+8 more)
 
-### Community 14 - "Demo TS Config"
+### Community 26 - "compilerOptions"
 Cohesion: 0.12
 Nodes (15): compilerOptions, baseUrl, esModuleInterop, forceConsistentCasingInFileNames, lib, module, moduleResolution, noEmit (+7 more)
 
-### Community 15 - "ChartController Stubs & Theme"
+### Community 27 - "drawings.ts"
+Cohesion: 0.10
+Nodes (41): addText(), applyHandle(), arrowHead(), BASE, boxText(), buildFigures(), canonCount(), chip() (+33 more)
+
+### Community 28 - "sync"
 Cohesion: 0.17
-Nodes (9): Handler, OVERLAY_NAME, PaneRec, todo(), resolveTheme(), DrawingSnapshot, PriceLineStyle, SeriesId (+1 more)
+Nodes (16): clearShapes(), create(), invalidate(), Ls(), precision(), removeAll(), setHidden(), setLevels() (+8 more)
 
-### Community 16 - "Drawing Lifecycle"
-Cohesion: 0.25
-Nodes (7): OverlayRec, LogicalDrawing, DrawingId, DrawStyle, DrawTool, Point, TickLineEvents
-
-### Community 17 - "Sync Test Fakes"
+### Community 29 - "Bar"
 Cohesion: 0.19
-Nodes (3): ALL_ON, FakeChart, pts
+Nodes (5): MultiPeriodAggregator, SessionClock, CloseEvt, collect(), Bar
 
-### Community 19 - "Notebook & QP Integration"
-Cohesion: 0.17
-Nodes (12): index.html (single-chart demo page), LIVE/MOCK data badge (real DuckDB vs synthetic bars), QuantPrime backend (/api/history + /ws/ticks), backtesting.py stats['_trades'] trade log input, Bar replay (replay/play/pause/step/goto_trade), DuckDB ohlcv table (quant.duckdb), naive_tz handling of naive datetimes, prev_day_levels (PDH/PDL per IST session) (+4 more)
+### Community 30 - ".changed"
+Cohesion: 0.11
+Nodes (9): OverlayRec, completePoints(), DrawingStyle, Dim, LogicalDrawing, DrawingId, DrawStyle, DrawTool (+1 more)
 
-### Community 20 - "Demo Pages"
-Cohesion: 0.17
-Nodes (10): backtest.html (BacktestView demo page), grid.html (multi-chart grid page), Grid sync-in-layout controls and active chart, Interval combobox (arbitrary timeframes e.g. 17m), Layout persistence (serialize/restore to localStorage), Scroll-left backfill (setLoadDataCallback -> getBars), TickLine Demo, createMockDatafeed() (+2 more)
+### Community 31 - "SyncController"
+Cohesion: 0.12
+Nodes (5): SyncController, ALL_ON, FakeChart, pts, setup()
 
-### Community 21 - "Panes & Indicators"
-Cohesion: 0.29
-Nodes (3): IndicatorId, PaneId, PaneOptions
+### Community 32 - "v9 engine facts"
+Cohesion: 0.15
+Nodes (13): BUG-01 setVisibleRange window miscalculation, BUG-08 forming-bar marker anchor, tlMarker, tlPosition, tlLevel, rect overlays, DrawTool to v9 overlay mapping, v9 engine facts, KLineChart v9.8.12 engine, Pane lifecycle build-compose, prependData limitation (+5 more)
 
-### Community 23 - "Tier-2 Series & MTF"
-Cohesion: 0.25
-Nodes (3): SeriesSource adapter (Tier-2 series), Zerodha Kite Ticker packet modes / cumulative volume, plotSeries external-series registerIndicator (not built)
+### Community 33 - "grid.html (multi-chart grid page)"
+Cohesion: 0.33
+Nodes (6): backtest.html (BacktestView demo page), grid.html (multi-chart grid page), Grid sync-in-layout controls and active chart, Interval combobox (arbitrary timeframes e.g. 17m), index.html (single-chart demo page), generate()
 
-### Community 24 - "SharedDatafeed Hub"
-Cohesion: 0.38
-Nodes (4): createSharedDatafeed(), emitTo(), ensureStarted(), getHub()
+### Community 35 - "restore"
+Cohesion: 0.15
+Nodes (23): addSeries(), dropPaneIfUnused(), gn(), Ke(), mn(), mountSeries(), movePaneSeries(), paneBounds() (+15 more)
 
-### Community 27 - "Product Overview"
+### Community 36 - "Three adapter seams"
+Cohesion: 0.18
+Nodes (10): Backtest toolkit, BarBuilder, Bars, not ticks rule, Datafeed, Storage, Three adapter seams, TradeLayer, BUG-05 BarBuilder NSE bucket misalignment (+2 more)
+
+### Community 39 - "tickline-widget"
 Cohesion: 0.40
-Nodes (4): Backtest toolkit (markers, position boxes, levels, bar replay), KLineChart 9.8.12 (peer dependency, Apache-2.0), Tier-2 host-computed series (plotSeries) - open item, TickLine (KLineChart-only charting library)
+Nodes (5): Inputs, Install (from the TickLine repo), Test, tickline-widget, Use
 
-### Community 28 - "React Wrapper"
-Cohesion: 0.50
-Nodes (3): react, ChartOptions, TickLineChartProps
+### Community 42 - "addIndicator"
+Cohesion: 0.16
+Nodes (14): addIndicator(), Ar(), Cn(), Dr(), getSettings(), liveIndicator(), Ns(), objectTitle() (+6 more)
 
-### Community 29 - "Backtest POC Deliverables"
-Cohesion: 0.50
-Nodes (4): Standalone IIFE bundle (global TickLine), tickline-widget Jupyter package (TickLineChart), Backtest POC track (markers, positions, replay, widget), PDL sweep backtest notebook (QuantPrime)
+### Community 43 - "Glossary"
+Cohesion: 0.16
+Nodes (13): Idempotent upsert-by-timestamp desync rule, Two-tier indicator model, MTF contract (forward-fill, confirmed), plotSeries Tier-2 implementation (src/series.ts), SeriesSource, Bounded feed (getRange), Confirmed vs provisional, Glossary (+5 more)
+
+### Community 44 - "index.ts"
+Cohesion: 0.08
+Nodes (29): RestoreOptions, FIB_LEVELS, FibLevel, TextDef, TOOL_GROUPS, ToolGroup, attachShortcuts(), comboOf() (+21 more)
+
+### Community 45 - "ContextMenu.ts"
+Cohesion: 0.14
+Nodes (25): ChartObject, attachContextMenu(), chartMenuItems(), ContextMenuOptions, isIndicator(), MENU_ICONS, menuCss(), MenuItem (+17 more)
+
+### Community 46 - ".ensureAction"
+Cohesion: 0.25
+Nodes (3): LayoutSnapshot, PaneInfo, TickLineEvents
+
+### Community 47 - "changed"
+Cohesion: 0.09
+Nodes (42): addStudy(), applySettings(), barIndexOf(), cancelDrawing(), changed(), clearDrawings(), clearTradeAnnotations(), cloneDrawing() (+34 more)
+
+### Community 48 - "an"
+Cohesion: 0.31
+Nodes (10): an(), ce(), Cs(), Ct(), Ge(), Is(), Pe(), Qi() (+2 more)
+
+### Community 49 - "ChartController.ts"
+Cohesion: 0.08
+Nodes (45): drawingName(), Handler, IndicatorRec, OverlayEv, PaneRec, SettingsPatch, weekdayFmt, aliases (+37 more)
+
+### Community 50 - "Seven inviolable rules"
+Cohesion: 0.17
+Nodes (11): Display timezone (UTC bars), Error contract (locked v1), BUG-09 sync throw on Tier-2 stubs, Date range sync (window not zoom), Session-anchored bucketing (D-CM3), Sync dimensions (D-CM4), Time sync (click to scroll into frame), D-CM3 Integer-minute periods anchored at session open (+3 more)
+
+### Community 52 - "ChartController"
+Cohesion: 0.06
+Nodes (9): ChartController, formatChartDate(), lastN(), patchFastClicks(), toKLine(), visibleOnPeriod(), barIndexAtOrBefore(), LoadingState (+1 more)
+
+### Community 53 - "SharedDatafeed"
+Cohesion: 0.29
+Nodes (8): BUG-04 SharedDatafeed seed truncation, 1m spine, Derive-from-base data topology (D-CM1), Hybrid forming bar (D-CM2), MultiPeriodAggregator, SessionClock, SharedDatafeed, One WebSocket per symbol; multiplexing not built
+
+### Community 58 - "Adapters (Datafeed, SeriesSource, Storage)"
+Cohesion: 0.33
+Nodes (6): Adapters (Datafeed, SeriesSource, Storage), Drawings, MTF forward-filled confirmed series, SeriesSource interface, Storage interface, Tier-2 host-computed series (plotSeries)
+
+### Community 60 - "Datafeed interface"
+Cohesion: 0.17
+Nodes (16): BacktestView, BarBuilder (tick to bar), Datafeed interface, tickline-widget Jupyter widget, MultiPeriodAggregator, ReplayDatafeed, SessionClock, SharedDatafeed (createSharedDatafeed) (+8 more)
+
+### Community 61 - "bugfixes.test.ts"
+Cohesion: 0.07
+Nodes (26): Files, Option A — against the QuantPrime backend (real integration path), Option B — standalone (no backend), Option C — backtest viewer (no backend), Run, TickLine — Demo, What the demo exercises, vitest (+18 more)
+
+### Community 63 - "ChartManager"
+Cohesion: 0.21
+Nodes (3): ChartManager, LayoutTemplate, GridSnapshot
+
+### Community 66 - "overlays.ts"
+Cohesion: 0.14
+Nodes (19): LOSS, LOSS_FILL, PROFIT, PROFIT_FILL, overlayName(), BoxExt, Coord, DrawFigParams (+11 more)
+
+### Community 68 - "SettingsDialog.ts"
+Cohesion: 0.10
+Nodes (17): SETTINGS, ICONS, LegendOptions, Row, openSettings(), cancel(), close(), colorField() (+9 more)
+
+### Community 69 - "h"
+Cohesion: 0.11
+Nodes (38): clearTemplate(), DeepPartial, LineDef, LineStyleName, loadTemplate(), TF_UNITS, TfUnit, toolDef (+30 more)
+
+### Community 70 - "Period"
+Cohesion: 0.11
+Nodes (15): Datafeed, BacktestViewOptions, h(), injectCss(), SPEEDS, attachReplay(), ReplayOptions, BarColumns (+7 more)
+
+### Community 71 - "Panels.ts"
+Cohesion: 0.24
+Nodes (10): followActive(), KIND_ICON, mountDataWindow(), render(), section(), mountSidePanel(), setTab(), panelCss() (+2 more)
+
+### Community 73 - "theme.ts"
+Cohesion: 0.22
+Nodes (5): DARK, LIGHT, Palette, resolveTheme(), THEMES
+
+### Community 80 - "ChartManager.ts"
+Cohesion: 0.13
+Nodes (17): ChartOptions, HistoryLimits, SeriesSource, Storage, StudyProvider, Cell, ChartManagerEvents, ChartManagerOptions (+9 more)
 
 ## Knowledge Gaps
-- **167 isolated node(s):** `name`, `private`, `version`, `type`, `demo` (+162 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 249 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **9 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **234 isolated node(s):** `name`, `private`, `version`, `type`, `demo` (+229 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 396 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **13 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `ChartController` connect `ChartController Core & Contracts` to `Adapter Seams & Aggregation`, `Trade Annotations & Overlays`, `Time, Sessions & Datafeeds`, `Demo Data Adapters`, `Grid Demo UI`, `BacktestView Component`, `Docs & Engine Decisions`, `SyncController Event Replay`, `ChartManager & Sync Flags`, `ChartController Stubs & Theme`, `Drawing Lifecycle`, `Sync Test Fakes`, `Notebook & QP Integration`, `Panes & Indicators`, `Layout Serialize & View`, `Tier-2 Series & MTF`, `Sync Binder Wiring`, `Product Overview`, `React Wrapper`, `Layout Snapshot Schema`?**
-  _High betweenness centrality (0.307) - this node is a cross-community bridge._
-- **Why does `BacktestView` connect `BacktestView Component` to `Adapter Seams & Aggregation`, `Trade Annotations & Overlays`, `Time, Sessions & Datafeeds`, `ChartController Core & Contracts`, `Bar Replay Feed`, `Notebook & QP Integration`, `Demo Pages`, `Product Overview`, `Backtest POC Deliverables`?**
-  _High betweenness centrality (0.169) - this node is a cross-community bridge._
-- **Why does `tickline-widget (Jupyter backtest chart)` connect `Notebook & QP Integration` to `Product Overview`, `BacktestView Component`, `Python Widget Tests`, `Demo Pages`?**
-  _High betweenness centrality (0.143) - this node is a cross-community bridge._
-- **Are the 2 inferred relationships involving `ChartController` (e.g. with `createChart quick start` and `tickline/react TickLineChart component`) actually correct?**
-  _`ChartController` has 2 INFERRED edges - model-reasoned connections that need verification._
-- **Are the 2 inferred relationships involving `BacktestView` (e.g. with `tickline-widget (Jupyter backtest chart)` and `Backtest toolkit (markers, position boxes, levels, bar replay)`) actually correct?**
-  _`BacktestView` has 2 INFERRED edges - model-reasoned connections that need verification._
-- **Are the 2 inferred relationships involving `ReplayDatafeed` (e.g. with `Bar replay (replay/play/pause/step/goto_trade)` and `Backtest toolkit (markers, position boxes, levels, bar replay)`) actually correct?**
-  _`ReplayDatafeed` has 2 INFERRED edges - model-reasoned connections that need verification._
+- **Why does `ChartController` connect `ChartController` to `BacktestView`, `PaneId`, `grid.ts`, `react.tsx`, `main.ts`, `SyncConfig`, `TradeLayer`, `ReplayController`, `.renderStudy`, `.changed`, `SyncController`, `index.ts`, `ContextMenu.ts`, `.ensureAction`, `ChartController.ts`, `ChartManager`, `overlays.ts`, `.restore`, `SettingsDialog.ts`, `h`, `Period`, `Panels.ts`, `theme.ts`, `.addChart`, `LegendHandle`, `ChartManager.ts`?**
+  _High betweenness centrality (0.129) - this node is a cross-community bridge._
+- **Why does `ARCHITECTURE (v1)` connect `ARCHITECTURE (v1)` to `Three adapter seams`, `Glossary`, `ChartController`, `DECISIONS`, `Seven inviolable rules`, `bugfixes.test.ts`?**
+  _High betweenness centrality (0.122) - this node is a cross-community bridge._
 - **What connects `name`, `private`, `version` to the rest of the system?**
-  _167 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _234 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `__init__.py` be split into smaller, more focused modules?**
+  _Cohesion score 0.06883116883116883 - nodes in this community are weakly interconnected._
+- **Should `widget.js` be split into smaller, more focused modules?**
+  _Cohesion score 0.029166666666666667 - nodes in this community are weakly interconnected._
+- **Should `session.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.11076923076923077 - nodes in this community are weakly interconnected._
+- **Should `il` be split into smaller, more focused modules?**
+  _Cohesion score 0.08067226890756303 - nodes in this community are weakly interconnected._

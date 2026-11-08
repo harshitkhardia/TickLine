@@ -12,6 +12,7 @@
 
 import { registerOverlay, getSupportedOverlays } from "klinecharts";
 import { PROFIT_FILL, LOSS_FILL, PROFIT, LOSS } from "./colors";
+import { TOOL_DEFS, overlayName, buildFigures, syncHandles, resolveStyle, type DrawingStyle, type V9Pt } from "./drawings";
 
 let registered = false;
 
@@ -119,7 +120,64 @@ export function levelFigures(coords: Coord[], ext: LevelExt): Fig[] {
   return figs;
 }
 
+// ---- data-driven shapes (setShapes) ------------------------------------------
+export interface SegmentExt { color: string; width: number; dash: boolean; label?: string; }
+export function segmentFigures(coords: Coord[], ext: SegmentExt): Fig[] {
+  const [a, b] = coords;
+  if (!a || !b) return [];
+  const figs: Fig[] = [{
+    type: "line", attrs: { coordinates: [{ x: a.x, y: a.y }, { x: b.x, y: b.y }] },
+    styles: { style: ext.dash ? "dashed" : "solid", color: ext.color, size: ext.width, dashedValue: [4, 3] }, ignoreEvent: true,
+  }];
+  if (ext.label) figs.push(text((a.x + b.x) / 2, Math.min(a.y, b.y) - 2, ext.label, ext.color, "center", "bottom"));
+  return figs;
+}
+
+export interface BoxExt {
+  fill: string; border?: string; label?: string; labelColor?: string;
+  /** Label placement (TradingView's box text): above / inside / below, left / center / right.
+   *  Neither given = the old spot, inside top-left. */
+  labelV?: "top" | "middle" | "bottom"; labelH?: "left" | "center" | "right";
+}
+export function boxFigures(coords: Coord[], ext: BoxExt): Fig[] {
+  const [a, b] = coords;
+  if (!a || !b) return [];
+  const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
+  const w = Math.max(1, Math.abs(b.x - a.x)), hgt = Math.max(1, Math.abs(b.y - a.y));
+  const figs: Fig[] = [{
+    type: "rect", attrs: { x, y, width: w, height: hgt },
+    styles: { style: ext.border ? "stroke_fill" : "fill", color: ext.fill, borderColor: ext.border ?? "transparent", borderSize: 1 },
+    ignoreEvent: true,
+  }];
+  if (!ext.label) return figs;
+  const color = ext.labelColor ?? ext.border ?? "#d4d4d8";
+  if (!ext.labelV && !ext.labelH) {
+    figs.push(text(x + 3, y + 2, ext.label, color, "left", "top"));
+    return figs;
+  }
+  const h = ext.labelH ?? "center", v = ext.labelV ?? "middle", pad = 3;
+  const tx = h === "left" ? x + pad : h === "right" ? x + w - pad : x + w / 2;
+  const [ty, base]: [number, CanvasTextBaseline] = v === "top" ? [y - 2, "bottom"] : v === "bottom" ? [y + hgt + 2, "top"] : [y + hgt / 2, "middle"];
+  figs.push(text(tx, ty, ext.label, color, h, base));
+  return figs;
+}
+
+export interface LabelExt { text: string; color: string; position: "above" | "below" | "center"; bg?: string; offset?: number; }
+export function labelFigures(coords: Coord[], ext: LabelExt): Fig[] {
+  const [a] = coords;
+  if (!a) return [];
+  const gap = ext.offset ?? 4;
+  if (ext.position === "above") return [text(a.x, a.y - gap, ext.text, ext.color, "center", "bottom", ext.bg)];
+  if (ext.position === "below") return [text(a.x, a.y + gap, ext.text, ext.color, "center", "top", ext.bg)];
+  return [text(a.x, a.y, ext.text, ext.color, "center", "middle", ext.bg)];
+}
+
 type FigParams = { coordinates: Coord[]; overlay: { extendData?: unknown } };
+type DrawFigParams = {
+  coordinates: Coord[]; overlay: { extendData?: unknown; points?: V9Pt[] };
+  bounding: { width: number; height: number }; precision?: { price: number };
+  xAxis?: { convertFromPixel(x: number): number } | null; yAxis?: { convertToPixel(v: number): number } | null;
+};
 
 export function registerBuiltinOverlays(): void {
   if (registered) return;
@@ -151,6 +209,33 @@ export function registerBuiltinOverlays(): void {
     } as never);
   }
 
+  // The drawing tools (drawings.ts): style rides in extendData, extra handles are synced points.
+  for (const def of TOOL_DEFS) {
+    const variants: [string, number][] = def.clicks === 0
+      ? [[overlayName(def.tool), def.tool === "brush" ? 2 : 100], [overlayName(def.tool, true), 2]]
+      : [[overlayName(def.tool), def.clicks + 1]];
+    for (const [name, totalStep] of variants) {
+      if (existing.has(name)) continue;
+      registerOverlay({
+        name, totalStep,
+        needDefaultPointFigure: def.tool !== "brush",
+        needDefaultXAxisFigure: def.coords?.[0] !== "price",
+        needDefaultYAxisFigure: def.coords?.[0] !== "bar",
+        createPointFigures: (p: DrawFigParams) => {
+          const ext = (p.overlay.extendData ?? {}) as { style?: DrawingStyle; selected?: boolean };
+          return buildFigures(def.tool, {
+            coords: p.coordinates, points: p.overlay.points ?? [], style: ext.style ?? resolveStyle(def.tool),
+            bounding: p.bounding, precision: p.precision?.price ?? 2, selected: !!ext.selected,
+            yToPx: (v) => p.yAxis?.convertToPixel(v) ?? 0,
+            xToIndex: (x) => p.xAxis?.convertFromPixel(x) ?? 0,
+          });
+        },
+        performEventPressedMove: ({ points, performPointIndex }: { points: V9Pt[]; performPointIndex: number }) =>
+          syncHandles(def.tool, points, performPointIndex),
+      } as never);
+    }
+  }
+
   // Trade annotations — programmatic only (lock:true at create, no point handles).
   const annotation = (name: string, totalStep: number, build: (p: FigParams) => Fig[]) => {
     if (existing.has(name)) return;
@@ -166,4 +251,10 @@ export function registerBuiltinOverlays(): void {
     positionFigures(coordinates, overlay.extendData as PositionExt));
   annotation("tlLevel", 3, ({ coordinates, overlay }) =>
     levelFigures(coordinates, overlay.extendData as LevelExt));
+  annotation("tlSegment", 3, ({ coordinates, overlay }) =>
+    segmentFigures(coordinates, overlay.extendData as SegmentExt));
+  annotation("tlBox", 3, ({ coordinates, overlay }) =>
+    boxFigures(coordinates, overlay.extendData as BoxExt));
+  annotation("tlLabel", 2, ({ coordinates, overlay }) =>
+    labelFigures(coordinates, overlay.extendData as LabelExt));
 }

@@ -5,7 +5,7 @@
 - **What:** the design of TickLine, a TypeScript charting library on KLineChart v9: a `ChartController` that a host app drives, three adapter interfaces the host implements, the indicator model, drawings, multi-chart sync and the error contract.
 - **Where it sits:** between a host app (its backend, DB and sockets) and KLineChart. Everything host-specific comes in through the adapters.
 - **Rules it must not break:** bars are always UTC ms; the library never depends on one consumer or one market; adapters never throw synchronously.
-- **Status:** v1 core built (single chart, built-in indicators, drawings, sync, multi-chart grid, backtest toolkit). Tier-2 `plotSeries` is the main open item. Detail: [PROGRESS.md](PROGRESS.md).
+- **Status:** v1 core built (single chart, built-in indicators, drawings, sync, multi-chart grid, backtest toolkit). Tier-2 `plotSeries` is built too (2026-10-05). The main open item. Detail: [PROGRESS.md](PROGRESS.md).
 
 > The decisions behind this design (D-T1–T5, R-T1–T4, D-CM1–6) are in [DECISIONS.md](DECISIONS.md). How QuantPrime plugs in is in [integrations/quantprime.md](integrations/quantprime.md). The original multi-language spike is in [archive/](archive/).
 
@@ -46,7 +46,7 @@ interface Storage {                     // PERSISTENCE (layout + drawings)
 
 **What each adapter is for:**
 - `Datafeed` delivers **bars**. If the host's live source is a tick stream, the adapter aggregates tick→bar (TickLine's optional `BarBuilder` helps) and hands TickLine finished or updating bars. Market and session rules stay in the adapter, which keeps TickLine market-agnostic. If the backend takes a day count instead of a range, the adapter converts (R-T3).
-- `SeriesSource` returns host-computed series as `{meta, points: {ts, value, confirmed}[]}`. **Tier 2 only (D-T4)**: built-in indicators need no adapter. Not built yet.
+- `SeriesSource` returns host-computed series as `{meta, points: {ts, value, confirmed}[]}`. **Tier 2 only (D-T4)**: built-in indicators need no adapter.
 - `Storage` is key/value JSON. TickLine serializes overlays and layout (`serialize()`) and the **consumer** calls `save`/`load`; TickLine never touches the store or calls `Storage` itself.
 - `SessionSpec` (optional, D-T5) describes trading hours per instrument: `{ tz, days, sessions: [{start, end}] }`. Absent means 24h-continuous. It drives session-anchored derivation in `ChartManager` (via `SessionClock`) and in `BarBuilder` when passed one. A single chart's `ChartOptions.session` is accepted but unused.
 
@@ -66,9 +66,9 @@ DATA        setData(bars) · updateData(bar) · prependData(bars) · clearData()
             setSymbol(sym) · setPeriod(tf) · refresh() · jumpTo(ts)
             → emits: needHistory(symbol, period, before)     // informational; backfill is automatic
 PANES       createPane(opts) → paneId · removePane(paneId) · resizePane(paneId, height)
-            movePaneSeries(seriesId, paneId) 🔲 · getPanes()
+            movePaneSeries(seriesId, paneId) · getPanes()
 INDICATORS  addIndicator(name, paneId?, params?) → indId · removeIndicator(indId) · listIndicators()  // Tier 1: built-ins (createIndicator)
-SERIES      plotSeries(paneId, points, meta) · updateSeries(id, point) · removeSeries(id)  🔲     // Tier 2: host-computed / MTF / custom
+SERIES      plotSeries(paneId, points, meta, spec?) · updateSeries(id, point|points) · removeSeries(id) · listSeries()   // Tier 2
 DRAW        draw(tool, points, style) · updateDrawing(id, points) · removeDrawing(id) · clearDrawings()
             serialize() → json · restore(json)
             → emits: drawingCreated / drawingModified / drawingRemoved  {id, tool, points}
@@ -104,7 +104,7 @@ GROUPS      linkGroup(id) · syncConfig({ symbol, interval, crosshair, drawings,
 > `createPane({ height, position })` → `paneId`, then `addIndicator`/`plotSeries` into it. Because v9 has no
 > standalone pane API, the pane only materializes when its first indicator is added. Removing the last
 > indicator from a sub-pane **auto-removes the pane** unless it was created `sticky: true`; the main pane is
-> never removed. `resizePane` handles layout edits (`movePaneSeries` arrives with Tier 2).
+> never removed. `resizePane` and `movePaneSeries` handle layout edits.
 
 ## 4. Indicator model — `plotSeries` + MTF contract
 
@@ -125,9 +125,11 @@ built-in *cannot* serve — the boundary is **capability, not complexity**:
 - **Backtest look-ahead safety** — built-ins repaint the forming bar; `confirmed`-only display needs Tier 2.
 - **Genuinely custom** indicators the host computes itself (for example in a Python strategy engine).
 
-> **Build status:** Tier 2 is not built. `plotSeries`/`updateSeries`/`removeSeries` emit a `series` error and
-> do nothing (`plotSeries` returns `""`). The contract below is the locked design for when it lands. A host
-> needs a series endpoint to use it; QuantPrime's status is in [integrations/quantprime.md](integrations/quantprime.md).
+> **As built (2026-10-05):** each series is its own registered v9 indicator (`src/series.ts`), whose
+> `calc` reads a timestamp → value map, so paging and scroll-back need no special handling; `updateSeries`
+> upserts and bumps `calcParams[0]` to force a recalc. SeriesSource-backed series (a `spec` was passed) are
+> re-requested after reload and backfill. A host needs a series source only for that; QuantPrime plots its
+> backtest `plot()` output directly ([integrations/quantprime.md](integrations/quantprime.md)).
 
 The `SeriesSource` must honour:
 1. **Forward-filled dense, aligned to the base axis.** The `SeriesSource` emits one value **per base

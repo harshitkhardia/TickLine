@@ -7,7 +7,7 @@ every public method, its types, and copy-paste examples.
 > Design rationale is in [ARCHITECTURE.md](ARCHITECTURE.md) and the decisions in [DECISIONS.md](DECISIONS.md).
 > Methods marked **`(v1.5)`** are on the roadmap and do not exist yet. Methods marked **`🔲 not yet
 > implemented`** exist on the class, but calling one emits a `series` error (`retryable: false`) and does
-> nothing (today: the Tier-2 series family and `movePaneSeries`). Everything else is built and tested.
+> nothing (none today). Everything else is built and tested.
 > Status: [PROGRESS.md](PROGRESS.md).
 
 ---
@@ -28,7 +28,7 @@ const chart = createChart(document.getElementById("chart")!, {
   theme: "dark",
   timezone: "Asia/Kolkata",
   datafeed: myDatafeed,        // required — see §3
-  series: mySeriesSource,      // optional — Tier-2 indicators (accepted; plotSeries not built yet)
+  series: mySeriesSource,      // optional — Tier-2 indicators (re-requested on reload / scroll-back / restore)
   storage: myStorage,          // optional — handed back via chart.options; you call serialize()/save
   autoResize: true,            // optional — ResizeObserver on the container
 });
@@ -68,8 +68,12 @@ TickLine is data-source-agnostic. Implement these against your backend.
 
 ```ts
 interface Datafeed {
-  // Historical backfill + scroll-back. Returns bars in [from, to] (ms epoch).
-  getBars(symbol: string, period: Period, from: number, to: number): Promise<Bar[]>;
+  // Historical backfill + scroll-back. Returns bars in [from, to] (ms epoch). With a `history`
+  // budget (ChartOptions) TickLine also passes `countBack` (TradingView's periodParams.countBack):
+  // the newest N bars ending at `to`, reaching past `from` if needed. Feeds may ignore it; TickLine
+  // keeps the newest N. Budget: `history: { bars: (period) => N, max }` — N on open, N more per
+  // scroll back, loading stops at `max` bars (TradingView's plan bar limit).
+  getBars(symbol: string, period: Period, from: number, to: number, countBack?: number): Promise<Bar[]>;
 
   // Live path. Push each updating/closed bar to onBar. Return an unsubscribe fn.
   subscribe(symbol: string, period: Period, onBar: (bar: Bar) => void): Unsubscribe;
@@ -86,6 +90,7 @@ interface Datafeed {
 |---|---|
 | `new StaticDatafeed().set(symbol, period, bars \| columns)` | In-memory bars (backtests, notebooks, fixtures). Serves whatever window the chart asks for by binary search, so ~150k 1m bars stay responsive. `barsFromColumns({ts, open, high, low, close, volume?})` converts columnar data. |
 | `new ReplayDatafeed(bars, { start?, speed? })` | Bar replay. Only bars up to the cursor exist. `play() / pause() / toggle() / step(n) / seek(indexOrTs) / setSpeed(barsPerSec)`, `state`, `onState(cb)`. Wire seeks to a chart with `attachReplay(chart, replay)`. |
+| `new ReplayController(feed, { session?, base?, chunkMs?, speed? })` | Bar replay over **any** Datafeed, for a whole `ChartManager` layout (pass it as the manager's `datafeed`). A pass-through until `start(ts)`; then only base (1m) bars ≤ the cursor exist, a higher timeframe's last bar is rebuilt from 1m up to the cursor, and `step(n)` / `play()` complete `n` bars of the **clock** (`setClock(symbol, period)`) and push the revealed 1m bars of every subscribed symbol through `subscribe`. Reads the inner feed ahead in `chunkMs` windows (default 3 days), so it needs no bars up front. `seek(ts) / stop() / pause() / toggle() / setSpeed(barsPerSec)`, `state` (`active, cursor, playing, loading, speed, clock, range, ended`), `onState(cb)`, `onSeek(cb)`. `attachReplayToManager(replay, manager, { followActive? })` refreshes every chart on a jump and (default) keeps the clock on the active chart. React: `useReplayState(replay)` from `tickline/react`. |
 
 Example (REST backfill plus a WebSocket of ticks; QuantPrime's real adapter is described in [integrations/quantprime.md](integrations/quantprime.md)):
 
@@ -140,6 +145,35 @@ interface Storage {
 }
 ```
 
+### 3.4 `StudyProvider` — indicators that declare their own settings (optional)
+
+A **study** is an indicator computed by the host (e.g. a Python backend) that *declares* its settings
+as data, like Pine's `input.*`: **inputs** (re-run the study), **styles** (colour / width / visibility
+of each kind of drawing — redraw only) and **values** (what the Data window shows). TickLine builds the
+settings dialog, legend, object tree and Data window from that schema; it never knows what the study
+computes. Each chart computes its own instance for its own symbol / period.
+
+```ts
+interface StudyProvider {
+  list(): Promise<StudySchema[]>;                    // the catalog, fetched once per provider
+  compute(req: StudyRequest): Promise<StudyResult>;  // { id, symbol, period, from, to, inputs }
+}
+interface StudyResult {
+  shapes?: Shape[];          // tagged with a style key (`style`) and the bar they become known at (`born`)
+  series?: { key: string; label?: string; points: SeriesPoint[] }[];
+  values?: { key: string; ts: number[]; v: (number | string | null)[] }[];
+}
+```
+
+`from`/`to` is the whole feed range when the feed is bounded (`getRange`), else the loaded bars. A
+result is reused while its span covers the range — a replay cursor clipping the range doesn't
+re-compute; `born` hides what isn't known yet. `ChartOptions.studySpan: "loaded"` (also on
+`ChartManagerOptions`) makes a bounded feed use the loaded bars too, re-computing as pages load —
+for long feeds such as years of 1m bars, where the whole range is far too much. QuantPrime's provider
+is `GET /backtest/studies` + `GET /backtest/study/{id}` over `support/indicators/*.py` (`META` +
+`chart()`, see its `schema.py`); its Chart page sets `studySpan: "loaded"`, the Backtester keeps
+the default (the run window).
+
 ---
 
 ## 4. `ChartController` API
@@ -181,7 +215,7 @@ The **main pane** (`"main"`) always exists. Create sub-panes for RSI/MACD/volume
 | `createPane` | `(opts?: PaneOptions) => PaneId` | Returns the new pane id. |
 | `removePane` | `(paneId: PaneId) => void` | Removes the pane + its series. Main pane can't be removed. |
 | `resizePane` | `(paneId: PaneId, height: number) => void` | Height in px. |
-| `movePaneSeries` | `(seriesId: string, paneId: PaneId) => void` | 🔲 not yet implemented (depends on Tier-2 series). |
+| `movePaneSeries` | `(seriesId: string, paneId: PaneId) => void` | Move a Tier-2 series to another pane (re-created there with the same id, values and meta). An unknown id reports a `series` error. |
 | `getPanes` | `() => PaneInfo[]` | Panes that currently hold something (from TickLine's registry). `height` is the last height set via `createPane`/`resizePane`, or `0` if never set. |
 
 > **Panes appear lazily.** v9 has no standalone pane API, so `createPane()` only reserves an id; the pane
@@ -196,22 +230,25 @@ The **main pane** (`"main"`) always exists. Create sub-panes for RSI/MACD/volume
 
 | Method | Signature | Notes |
 |---|---|---|
-| `addIndicator` | `(name: BuiltinIndicator, paneId?: PaneId, params?: number[]) => IndicatorId` | e.g. `addIndicator("EMA", "main", [20, 50])`. Omit `paneId` → main pane. Legend/tooltip/settings come free. |
+| `addIndicator` | `(name, paneId?, params?, opts?: { visible? }) => IndicatorId` | e.g. `addIndicator("EMA", "main", [20])`. Omit `paneId` → main pane. **Several of the same kind may share a pane** (EMA 20 + EMA 50): a second one runs under a registered alias (`EMA~2`) and starts on the next palette colour. Adding to a live sub-pane stacks. Returns `""` (and an `error` event) for an unregistered name. |
 | `removeIndicator` | `(id: IndicatorId) => void` | Remove one built-in. |
-| `listIndicators` | `() => { id: IndicatorId; name: string; paneId: PaneId }[]` | Current built-ins. |
+| `listIndicators` | `() => { id, name, paneId, params, visible }[]` | Current built-ins. |
+
+Hide / settings / values for built-ins go through the object API (§4.11).
 
 `BuiltinIndicator` names TickLine types explicitly: EMA, MA, SMA, MACD, RSI, VOL, BOLL, KDJ, SAR, WR. Any
 other v9 built-in passes as a string. Verified registered in `9.8.12`: AVP, AO, BIAS, BOLL, BRAR, BBI,
 CCI, CR, DMA, DMI, EMV, EMA, MTM, MA, MACD, OBV, PVT, PSY, ROC, RSI, SMA, KDJ, SAR, TRIX, VOL, VR, WR.
 
 **Tier 2 — host-computed series** (via `SeriesSource`; for MTF / parity / backtest-safe / custom).
-🔲 **Not yet implemented.** Calling them today emits a `series` error and does nothing (`plotSeries` returns `""`). The contract below is the locked design:
+Each series is its own KLineChart indicator (unique name), matched to bars **by timestamp**: any loaded bar gets its value, a bar without a point is a gap, never interpolated. `"main"` overlays the candles; any other pane id gets a separate pane (removing its last series removes a non-sticky pane). Bad input (no `meta.label`, unknown id) reports a `series` error instead of throwing.
 
 | Method | Signature | Notes |
 |---|---|---|
-| `plotSeries` | `(paneId: PaneId, points: SeriesPoint[], meta: SeriesMeta) => SeriesId` | 🔲 Draw a host-computed series. |
-| `updateSeries` | `(id: SeriesId, point: SeriesPoint) => void` | 🔲 **Idempotent upsert by timestamp** (§8.2). |
-| `removeSeries` | `(id: SeriesId) => void` | 🔲 Remove one series. |
+| `plotSeries` | `(paneId: PaneId, points: SeriesPoint[], meta: SeriesMeta, spec?: SeriesSpec) => SeriesId` | Draw a host-computed series. Pass `spec` when the points came from your `SeriesSource`: the series is then re-requested on reload and scroll-back and saved in `serialize()`. `meta.type: "histogram"` draws bars from zero; other types draw a line. |
+| `updateSeries` | `(id: SeriesId, point: SeriesPoint \| SeriesPoint[]) => void` | **Idempotent upsert by timestamp** (§8.2), one point or many. A non-finite value clears that bar. |
+| `removeSeries` | `(id: SeriesId) => void` | Remove one series. |
+| `listSeries` | `() => { id, label, paneId }[]` | Current series. |
 
 ### 4.5 Drawings
 
@@ -221,7 +258,11 @@ CCI, CR, DMA, DMI, EMV, EMA, MTM, MA, MACD, OBV, PVT, PSY, ROC, RSI, SMA, KDJ, S
 | `updateDrawing` | `(id: DrawingId, points: Point[]) => void` | Move/edit a drawing programmatically. Emits `drawingModified`. |
 | `removeDrawing` | `(id: DrawingId) => void` | Remove one. Emits `drawingRemoved`. |
 | `clearDrawings` | `() => void` | Remove all drawings (and the synced cursor). Trade annotations are re-drawn. |
-| `serialize` | `() => LayoutSnapshot` | Drawings + panes + view range (R-T2). `seriesSpecs` is always `[]` until Tier 2 lands. |
+| `setDrawingsHidden` / `drawingsAreHidden` | `(hidden: boolean) => void` / `boolean` | Hide or show every drawing at once; each keeps its own visible flag. Starting a new drawing shows them again (as TradingView). |
+| `selectedDrawing` | `DrawingId \| null` | The drawing the user last clicked. |
+| `cancelDrawing` | `() => boolean` | Remove any drawing still being placed (Esc). True when there was one. |
+| `nudgeDrawing` | `(id, bars: number, value: number) => void` | Move a drawing by whole bars and/or a price amount (arrow keys). Emits `drawingModified`. |
+| `serialize` | `() => LayoutSnapshot` | Drawings + panes + view range + the specs of SeriesSource-backed series (R-T2). Host-plotted series without a spec aren't saved. |
 | `restore` | `(json: LayoutSnapshot) => void` | Clears drawings, re-creates the saved ones **silently** (no `drawingCreated`), re-applies pane heights and the view range. |
 
 Emits **`drawingCreated` / `drawingModified` / `drawingRemoved`** with `{ id, tool, points }` — persist
@@ -247,7 +288,7 @@ position's box grows bar by bar until its exit).
 
 | Method | Signature | Notes |
 |---|---|---|
-| `setVisibleRange` | `(from: number, to: number) => void` | Timestamps (ms). Sync the **window**, not zoom. Fits the bars **loaded** in `[from, to]` across the container width and pins `to` at the right edge. Counting loaded bars means nights and weekends don't squash the candles. If the window isn't loaded, it falls back to a wall-clock estimate. |
+| `setVisibleRange` | `(from: number, to: number, atEnd?: boolean) => void` | Timestamps (ms). Sync the **window**, not zoom. Fits the bars **loaded** in `[from, to]` across the container width and pins `to` at the right edge. With `atEnd` (the source shows its newest bar) it matches the zoom but follows this chart's newest bar with the normal right gap (BUG-12). Counting loaded bars means nights and weekends don't squash the candles. If the window isn't loaded, it falls back to a wall-clock estimate. |
 | `scrollTo` | `(ts: number) => void` | Brings the bar **to the right edge** (v9 `scrollToTimestamp`). Use `jumpTo` to centre it, or to reach a time outside the loaded bars. |
 | `zoomTo` | `(ts: number, factor?: number) => void` | Omit `factor` to scroll only. |
 | `setCrosshair` | `(ts: number, value?: number) => void` | Linked cursor: a dashed vertical line at `ts` (+ horizontal at `value`). Overlay-based (v9 has no crosshair setter). Used by sync. `ts = 0` clears it. |
@@ -255,8 +296,12 @@ position's box grows bar by bar until its exit).
 | `getVisibleRange` | `() => { from: number; to: number }` | Timestamps (ms). v9 itself reports bar indices; TickLine converts them. |
 | `setTimezone` | `(tz: string) => void` | **v1.** IANA name (e.g. `"Asia/Kolkata"`). Display only — bars stay UTC (D-T5). Native v9. |
 | `setTheme` | `(theme: Theme) => void` | Runtime theme swap. `"dark"`/`"light"` apply TickLine's full palettes **and** paint the container background (v9's own `"dark"` only recolours grid/axes over a transparent canvas). An object passes through as raw v9 styles. |
+| `scrollBars` | `(bars: number) => void` | Scroll by whole bars: positive shows older bars (TradingView ←). |
+| `zoom` | `(scale: number) => void` | Time-axis zoom around the crosshair (else the centre): `>1` in, `<1` out. |
+| `resetView` | `() => void` | TradingView "Reset chart": default bar spacing, newest bar in view, price axis back to auto. |
+| `getPriceScale` / `setPriceScale` | `() => PriceScale` / `(patch: Partial<PriceScale>) => void` | `{ log, percent, invert }` on the candle pane. `log` and `percent` exclude each other. Not in `serialize()`. |
+| `snapshot` | `() => string` | PNG data URL of the chart, drawings included. |
 | `setPrecision` | `(p: number) => void` | **(v1.5)** |
-| `screenshot` | `() => string` | **(v1.5)** PNG data URL. |
 
 ### 4.8 Groups (multi-chart sync)
 
@@ -278,17 +323,47 @@ position's box grows bar by bar until its exit).
 | `loadingState` | `LoadingState` | `"loading" \| "empty" \| "error" \| "ready"`. |
 | `options` | `Readonly<ChartOptions>` | The options the chart was created with. |
 | `raw` | KLineChart `Chart` | Escape hatch to the v9 instance. |
+| `element` | `HTMLElement` | The element the chart is mounted in (overlay UI attaches here). |
+| `paneBounds(paneId)` | `{ top, height, width } \| null` | A pane's box inside the element, px. |
+
+### 4.11 Objects, settings & values (legend / object tree / Data window)
+
+One API over everything on a chart. Ids are the ones `addIndicator` / `addStudy` / `plotSeries` /
+`draw` returned, plus `"positions" | "markers" | "levels"` for the trade-annotation groups.
+
+| Method | Notes |
+|---|---|
+| `getObjects()` | `ChartObject[]`: indicators, studies and series **in the order added**, then drawings, then annotation groups. Each has `visible`; studies have `status` (`loading \| ready \| error`). Fires `objectsChange` (coalesced per microtask) when it changes. |
+| `objectTitle(id)` | Legend title: name + input values, e.g. `"CPrice 1m 5 history"`, `"EMA 20"`. |
+| `setObjectVisible(id, visible)` | Hide / show; settings are kept. Works for every kind (a built-in line hidden in its Style tab draws transparent). |
+| `removeObject(id)` | Remove an indicator, study, series or drawing. |
+| `getSettings(id)` | `{ schema, inputs, styles }` of an indicator or study (`null` otherwise, or while a study's catalog loads). Built-ins get a schema made from their params (defaults = the params they were added with) and lines. |
+| `applySettings(id, { inputs?, styles? })` | Inputs re-compute (a built-in re-calcs), styles only redraw. Styles merge per key; a key set to `null` drops that override (back to the default). |
+| `valuesAt(ts?)` | `ChartValues`: the bar at or before `ts` (newest when omitted) and every object's rows `{ label, value, color?, precision? }` there. |
+
+### 4.12 Studies
+
+| Method | Notes |
+|---|---|
+| `addStudy(studyId, { inputs?, styles?, visible? })` | Add a study from the `StudyProvider` catalog; missing inputs take the schema defaults. Computed now and after every reload onto another symbol / period; a failure sets `status: "error"` and emits a `study` error without blanking the chart. |
+| `removeStudy(id)` / `recomputeStudy(id)` | Remove it / run it again (e.g. after the host's data changed). |
+
+Shapes tagged `style: "<key>"` take that style's colours, and are dropped while it's hidden; a segment
+under a `box` style takes the box's border colour. A shape with `born` stays hidden until that bar
+is loaded.
 
 ### 4.10 Events
 
 ```ts
 chart.on("needHistory",     (e: { symbol, period, before: number }) => {...});   // informational
 chart.on("crosshairMove",   (e: { ts: number, value: number }) => {...});
-chart.on("visibleRangeChange", (e: { from: number, to: number }) => {...});
+chart.on("visibleRangeChange", (e: { from: number, to: number, atEnd?: boolean }) => {...}); // atEnd: newest bar in view
 chart.on("click",           (e: { ts: number, value: number }) => {...});
 chart.on("drawingCreated",  (e: { id, tool, points }) => {...});
 chart.on("drawingModified", (e: { id, tool, points }) => {...});
 chart.on("drawingRemoved",  (e: { id }) => {...});
+chart.on("objectsChange",   () => {...});                   // getObjects() changed (§4.11)
+chart.on("barsChange",      () => {...});                   // loaded bars changed: load, page, live / replay bar (coalesced)
 chart.on("error",           (e: TickLineError) => {...});   // §8.3 / ARCHITECTURE.md §10
 const off = chart.on(...);  // returns an unsubscribe fn
 ```
@@ -371,6 +446,7 @@ interface SessionSpec {
 interface SyncConfig {
   symbol?: boolean; interval?: boolean;                       // whole layout
   crosshair?: boolean; drawings?: boolean; indicators?: boolean; // same-symbol charts only
+  timeCursor?: boolean;                // time-only line on charts not following the crosshair (default off)
   time?: boolean; dateRange?: boolean;                        // whole layout
 }
 
@@ -379,7 +455,7 @@ interface LayoutSnapshot {
   version: number;                      // schema version for future migrations (v1 = 1)
   drawings: DrawingSnapshot[];          // from TickLine's own overlay registry (v9 has no bulk export)
   panes: PaneInfo[];                    // arrangement + heights
-  seriesSpecs: SeriesSpecEntry[];       // specs only (DATA is never stored); [] until Tier 2 lands
+  seriesSpecs: SeriesSpecEntry[];       // specs only (DATA is never stored); restore() re-requests them
   viewRange: { from: number; to: number };
 }
 interface DrawingSnapshot { id: DrawingId; tool: DrawTool; points: Point[]; style?: DrawStyle; }
@@ -403,12 +479,11 @@ interface TickLineError {               // ARCHITECTURE.md §10
 const emaId = chart.addIndicator("EMA", "main", [20, 50]);   // KLineChart computes + overlays
 ```
 
-Tier 2 — only if you need a *host-computed* EMA (e.g. to match a strategy's `ta.ema`). 🔲 Design
-contract; `plotSeries` does nothing until Tier 2 lands:
+Tier 2 — only if you need a *host-computed* EMA (e.g. to match a strategy's `ta.ema`):
 ```ts
 const spec = { symbol: "NIFTY", indicator: "EMA", params: [20], timeframe: "5m" };
 const { meta, points } = await mySeriesSource.request(spec);
-const emaId = chart.plotSeries("main", points, meta);
+const emaId = chart.plotSeries("main", points, meta, spec);   // spec: re-requested on reload / restore
 ```
 
 ### 6.2 A sub-pane indicator (RSI)
@@ -420,7 +495,7 @@ chart.addIndicator("RSI", rsiPane, [14]);
 // removing the RSI indicator later auto-removes the pane (unless created sticky)
 ```
 
-### 6.3 Multi-timeframe indicator (15m EMA on a 1m chart) — 🔲 Tier 2, design contract
+### 6.3 Multi-timeframe indicator (15m EMA on a 1m chart) — Tier 2
 
 The **SeriesSource returns forward-filled dense** points — one value per **1m** bar, holding the last
 closed 15m value, each flagged `confirmed`:
@@ -545,7 +620,83 @@ mgr.setSync({ dateRange: false });           // toggle dimensions at runtime
 | `addIndicator(chart, name, paneId?, params?)` | Fans out to same-symbol charts when `indicators` is on. |
 | `removeIndicator(chart, id)` | Removes it, and the same indicator (by name and main/sub-pane placement) from same-symbol charts when `indicators` is on. |
 | `setSync(partial)` / `getSync()` | Change or read the live `SyncConfig`. |
-| `serializeLayout()` / `restoreLayout(snap)` | `GridSnapshot` = per-cell symbol, period and `LayoutSnapshot`, restored by index onto existing cells. Sync config is not included. |
+| `addStudy(chart, studyId, opts?)` | Like `addIndicator`: fans out to same-symbol charts when `indicators` is on. |
+| `serializeLayout()` / `restoreLayout(snap)` | `GridSnapshot` v2 = layout template, active index, maximized, sync, and per-cell symbol, period and `LayoutSnapshot`, restored by index onto existing cells (create `snap.cells.length` charts in `snap.layout` first). |
+
+**Layout state (the TradingView model).** The shared UI — toolbars, "+ Indicator", draw tools, Object
+tree, Data window — is one per layout, and acts on the **active chart**. The manager owns that state;
+the host only renders it.
+
+| Member | Notes |
+|---|---|
+| `activeChart` / `setActive(chart \| index)` | A pointer-down anywhere in a chart's element selects it; the first chart starts active; removing the active chart activates its neighbour. |
+| `getTemplates()` / `template` / `setLayout(id)` | Layout templates (`LAYOUTS`, or `options.layouts`) — pure CSS-grid data; render with `layoutGridStyle(t)` / `layoutCellArea(t, i)`. Unknown ids are ignored. |
+| `maximized` / `setMaximized(on)` | Only the active chart shown (the others stay alive). |
+| `getState()` | `LayoutState` `{ layout, active, maximized, sync, cells }` — a new object after each change, the same one until then (`useSyncExternalStore`-safe). |
+| `on("change" \| "activeChange", cb)` | Layout state / active chart changed. |
+| `onActive(event, cb)` | Listen to a chart event of **whichever chart is active**, re-targeted as it changes. |
+
+React: `tickline/react` has `useLayoutState(manager)`, `useActiveChart(manager)`,
+`useChartObjects(chart)` and `useChartValues(chart, fallbackTs?)`.
+
+### 7.1 Built-in UI (legend, settings dialog, Object tree, Data window)
+
+Plain DOM, styled through CSS variables, so any host (React or not) can use it:
+
+| Function | Notes |
+|---|---|
+| `attachLegend(chart, { ohlc?, top?, onSettings?, fallbackTs?, theme? })` | A row per indicator / study / series at the top of its pane: title, values at the crosshair, and on hover eye / gear / trash. `ohlc` (default on) adds a "SYMBOL · period O H L C" first row and replaces v9's candle tooltip; v9's indicator tooltips are turned off. |
+| `openSettings(chart, id, opts?)` | The settings dialog, built from the schema: Inputs and Style tabs, live preview, **Cancel reverts**, **Defaults** resets. |
+| `mountObjectTree(el, manager)` / `mountDataWindow(el, manager)` / `mountSidePanel(el, manager)` | The right panel (or each tab alone), following the manager's active chart. |
+
+| `openGoToDate(chart, opts?)` | "Go to": a date/time in the chart's timezone (typed, or from the built-in calendar, themed by `--tl-*`), then `jumpTo`. |
+
+Theming: set `--tl-fg --tl-mut --tl-bg --tl-bd --tl-acc --tl-hov --tl-neg --tl-font` on any ancestor
+(QuantPrime maps them to its tokens in `index.css`); `theme: "light"` switches the fallbacks.
+
+### 7.2 Keyboard shortcuts (TradingView keymap)
+
+```ts
+import { attachShortcuts, TRADINGVIEW_SHORTCUTS, formatKeys } from "tickline";
+const keys = attachShortcuts({
+  chart: () => mgr.activeChart,          // the chart the keys act on
+  scope: gridEl,                         // optional: only while the pointer is over / last click was inside
+  actions: { replayToggle: () => replay.toggle(), replayStep: () => replay.step(1) },
+});
+keys.dispose();
+```
+
+`TRADINGVIEW_SHORTCUTS` is TradingView's own list (its charting-library "Keyboard shortcuts" page, plus
+the Bar Replay keys). Each entry is `{ action, keys, label, group }`, so a host can render a help sheet
+(`formatKeys("Mod+Alt+H")` → `Ctrl + Alt + H`, or `⌘ + ⌥ + H` on a Mac) or pass its own `keymap`.
+
+| Keys | Action | Built in? |
+|---|---|---|
+| 1…9 or `,`, then a number + unit | **Change interval.** A box opens on the chart. A unit letter `s m h d w` applies at once (`1h`, `30s`, `15m`); Enter applies a bare number as minutes (`15` → `15m`, `60` → `1h`). Backspace edits; Esc or a click drops it. | yes (`chart.setPeriod`; see `onInterval`) |
+| ← / → | 1 bar left / right (moves the **selected drawing** instead, when there is one) | yes |
+| Mod+← / Mod+→ | 20 bars left / right | yes |
+| Mod+↑ / Mod+↓ | Zoom in / out | yes |
+| Alt+R · Alt+G · Alt+S | Reset chart · Go to date · Save chart image (PNG download) | yes |
+| Alt+L · Alt+P · Alt+I | Log · percent · inverted price scale (toggles) | yes |
+| Alt+T · Alt+H · Alt+V · Alt+F · Alt+Shift+R | Trend line · horizontal · vertical · Fib retracement · rectangle | yes |
+| Mod+Alt+H | Hide / show all drawings | yes |
+| Delete / Backspace · Esc | Remove selected drawing · cancel the drawing being placed | yes |
+| ↑ / ↓ | Move the selected drawing (1 % of the visible price range) | yes |
+| Shift+↓ · Shift+→ | Replay play/pause · step | host (`replayToggle`, `replayStep`) |
+| / · Shift+/ | Indicators · shortcut help | host (`openIndicators`, `showShortcuts`) |
+
+Interval options: `onInterval(period, chart)` replaces `chart.setPeriod`. A `ChartManager` host passes
+`(p, c) => mgr.setPeriod(c, p)` so interval sync applies; return `false` to refuse (e.g. a chart locked
+to its timeframe). `intervals: ["1m", "5m", …]` refuses anything else. A refusal shows in the box.
+`parseInterval("60")` → `"1h"` is exported for hosts' own inputs.
+
+Rules: one capture-phase `keydown` listener on `window`. Keys typed into inputs, selects and textareas
+are ignored, and so is everything while a TickLine dialog is open. A key is **swallowed only when an
+action acted**: Delete with no selection, Esc with nothing being drawn, or a host action with no handler
+all pass through (a host's own Esc still works). A handled key also stops KLineChart's built-in
+Shift+arrow handling. "Mod" is Ctrl, or ⌘ on a Mac; letters are read from `KeyboardEvent.code`, so
+Option+letter works on a Mac. Not in v1: Undo/Redo (TickLine keeps no history), Alt+C cross line (no
+such tool), typing a symbol to switch, month intervals.
 
 **Sync dimensions** (`SyncConfig`, D-CM4). Defaults: `symbol: false, interval: false`, everything else `true`.
 
@@ -574,7 +725,7 @@ on.
 `Datafeed.subscribe` is the **live path** — TickLine applies each bar. `updateData()` is only for
 imperative/replay pushes without a subscription.
 
-### 8.2 Series desync is handled for you (🔲 Tier-2 design)
+### 8.2 Series desync is handled for you (Tier 2)
 The live bar and live series streams are independent, but `updateSeries` is an **idempotent
 upsert-by-timestamp**: a late/dropped indicator frame self-heals on the next update, and a closed
 bar's `confirmed` value overwrites the earlier provisional. TickLine never blocks bar rendering.
@@ -596,16 +747,18 @@ interface TickLineError {
 
 **Adapters must not throw synchronously.** Return a rejected `Promise` from `getBars`. TickLine **never
 retries**; `retryable` tells you whether to bother. Today two kinds are emitted: `datafeed` (always
-`retryable: true`) and `series`, from the unbuilt Tier-2 methods (`retryable: false`). A `getBars` failure during scroll-back keeps the existing bars (the error overlay is
+`retryable: true`) and `series`: bad series input (`retryable: false`) or a failed `SeriesSource.request` (`retryable: true`). A `getBars` failure during scroll-back keeps the existing bars (the error overlay is
 semi-transparent). The next successful `setSymbol`/`setPeriod` resets the state to `"ready"`.
 **Stream drops are the adapter's job:** TickLine cannot see a dead `subscribe` stream, so detect it in the
 adapter, then resubscribe or surface it yourself.
 
 ### 8.4 `serialize()` scope
-Returns a `LayoutSnapshot` = `{ version, drawings, panes, seriesSpecs, viewRange }` (R-T2,
-ARCHITECTURE.md §9). **Series data is never stored**, only specs; once Tier 2 lands, `restore()` will
-re-fetch via `SeriesSource.request` (today `seriesSpecs` is always `[]`). Built-in indicators and trade
-annotations are **not** in the snapshot, so re-add them after `restore()`. Key it per `(symbol, period)`
+Returns a `LayoutSnapshot` = `{ version, drawings, panes, seriesSpecs, viewRange, indicators, studies }`
+(R-T2, ARCHITECTURE.md §9). **Series and study data are never stored**, only specs / settings;
+`restore()` re-fetches each saved spec via `SeriesSource.request`, re-adds built-ins with their params,
+styles and visibility, and re-computes studies — in the order they were added (`pos`). Trade
+annotations are **not** in the snapshot. `restore(snap, { drawings: false, view: false, series: false })`
+applies only some parts (QuantPrime keeps drawings per instrument on its backend). Key it per `(symbol, period)`
 in your `Storage` if you want per-instrument layouts. TickLine never calls `Storage` itself: you
 `save(key, chart.serialize())` on the drawing events and `restore()` on load (§6.4). The `version` field
 enables future snapshot migrations.
@@ -641,3 +794,7 @@ b.peek();                                    // the bar being built, or null
   klinecharts inlined (global `TickLine`).
 - **License**: see `LICENSE`. KLineChart is Apache-2.0; attribution is in `NOTICE` (it matters for the
   standalone and widget bundles, which include it).
+
+### Context menus (`ui/ContextMenu.ts`)
+
+`attachContextMenu(chart, { theme?, onSettings?, onObjectTree?, extraItems? })` gives a chart TradingView's right-click menus: on a drawing (caught via the overlay's `onRightClick`, which also stops v9's default of **removing** the overlay) → `objectMenuItems` (Settings… · Clone · Lock · Hide · Remove); elsewhere → `chartMenuItems` (Reset chart view · Copy price at the pointer · Lock / Hide / Remove all drawings · Remove all indicators · Object tree… · host extras). Legend rows and Object tree rows open `objectMenuItems` too. `openMenu(items, x, y)` shows any `MenuItem[]` (Esc / outside press / scroll closes; arrow keys move). Helpers on `ChartController`: `takeRightClickedDrawing()`, `priceAt(x, y)`. The crosshair's x-axis time label leads with the weekday (`customApi.formatDate`).

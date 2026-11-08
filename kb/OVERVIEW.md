@@ -43,7 +43,7 @@ Your app talks to TickLine in two directions: it **supplies data** through adapt
 | Part | Job | Detail |
 |---|---|---|
 | **`ChartController`** | One chart. Every command (set symbol, add indicator, draw, show trades) goes through it. | [API §4](API.md) |
-| **Adapters** | `Datafeed` (bars, required), `SeriesSource` (host-computed indicators, optional, not built yet), `Storage` (saving layouts, optional). | [API §3](API.md) |
+| **Adapters** | `Datafeed` (bars, required), `SeriesSource` (host-computed indicators, optional), `Storage` (saving layouts, optional). | [API §3](API.md) |
 | **Built-in indicators** | ~27 standard indicators computed by KLineChart in the browser. No backend. | [ARCHITECTURE §4](ARCHITECTURE.md) |
 | **Drawings** | Trend line, ray, horizontal/vertical line, rectangle, fib, text. Saved and restored as JSON. | [API §4.5](API.md) |
 | **Trade annotations** | Buy/sell markers, TradingView-style position boxes, level lines (PDH/PDL). | [API §4.6](API.md) |
@@ -79,7 +79,6 @@ Your app talks to TickLine in two directions: it **supplies data** through adapt
 
 ## What TickLine does *not* do (yet)
 
-- **No host-computed indicators.** Tier-2 `plotSeries` (multi-timeframe and strategy-matched indicators) is designed but not built.
 - **No advanced drawing tools.** The ~60 custom tool families (Gann, pitchfork, volume profile…) are v1.5 (D-T2).
 - **No engine swap and no multi-language SDK.** That was the original idea, dropped by D-T1 ([archive/spike.md](archive/spike.md)).
 

@@ -13,7 +13,10 @@
       <span id="data-badge" class="badge">—</span>
       <div class="spacer"></div>
       <div class="tools-row" id="tools"></div>
-      <button id="add-ema" title="Add EMA 20/50 to the active chart">+ EMA</button>
+      <select id="add-ind" title="Add an indicator or study to the active chart"><option value="">+ Indicator</option></select>
+      <button id="max" title="Show only the active chart" aria-pressed="false">⤢ Maximize</button>
+      <button id="save" title="Save the workspace (layout, charts, indicators, drawings)">Save</button>
+      <button id="load" title="Restore the saved workspace">Load</button>
       <a href="/index.html" style="color: var(--dim); text-decoration: none; margin-left:6px;">single →</a>
     </header>
 
@@ -28,7 +31,10 @@
       <div class="sync" id="sync"></div>
     </div>
 
-    <main class="grid" id="grid"></main>
+    <div class="workspace">
+      <main class="grid" id="grid"></main>
+      <aside class="side" id="side" aria-label="Object tree and data window"></aside>
+    </div>
 
     <footer class="statusbar">
       <span id="status">ready</span>

@@ -9,7 +9,7 @@ New here? Read [OVERVIEW.md](OVERVIEW.md) first. Before changing code, also read
 ```bash
 cd TickLine
 npm run typecheck   # must stay clean (covers src/ + widget/)
-npm test            # 79 tests (vitest + jsdom, klinecharts mocked)
+npm test            # 101 tests (vitest + jsdom, klinecharts mocked)
 npm run build       # dist/ (npm lib) + dist/standalone/ (IIFE) + python/tickline_widget/static/widget.js
 
 # demos (use ../src live via a vite alias)
@@ -44,6 +44,10 @@ uv pip install -e "./python[dev]" && python -m pytest python/tests   # 7 tests
 | Jul 12 | **Multi-chart grid** ([CHARTMANAGER.md](CHARTMANAGER.md) §8) | `SessionClock` (any minute period, session-anchored), `MultiPeriodAggregator`, `SyncController` (7 sync flags, echo suppression, linked cursor), `SharedDatafeed`, `ChartManager`. Grid demo with 12 layout presets and a sync panel. |
 | Oct 4 | **Backtest POC** | See the table below. |
 | Oct 4 | **Bug audit** | BUG-01–09 fixed with regression tests ([bugs.md](bugs.md)). |
+| Oct 5 | **Tier-2 series** | `plotSeries` / `updateSeries` / `removeSeries` / `listSeries` / `movePaneSeries`, spec'd series in `serialize`/`restore` and re-requested on reload/backfill (`src/series.ts`). 11 tests. |
+| Oct 5 | **`timeCursor` sync** | A time-only linked cursor on charts of other symbols (amends D-CM4). 3 tests. |
+| Oct 5 | **BUG-10** | A chart disposed mid-load left a "Loading…" overlay on its element. Demo mock data is now one consistent price path per symbol. |
+| Oct 7 | **TradingView keyboard shortcuts** | `shortcuts.ts` (`attachShortcuts`, `TRADINGVIEW_SHORTCUTS`, interval typing `15` / `1h` / `30s` with `onInterval` / `intervals`) + `ui/GoToDate.ts`; new `ChartController` actions (`scrollBars`, `zoom`, `resetView`, price scale, hide all / selected / cancel / nudge drawing, `snapshot`). [API §7.2](API.md#72-keyboard-shortcuts-tradingview-keymap). Tested in `shortcuts.test.ts` and in QuantPrime's Results grid (headless Chromium). |
 | Oct 4 | **KB cleanup** | Docs checked against the code; decisions merged into [DECISIONS.md](DECISIONS.md); QuantPrime details moved to [integrations/quantprime.md](integrations/quantprime.md); old research archived. |
 
 ### Backtest POC — "must-have" list
@@ -77,8 +81,7 @@ Verified with headless Edge screenshots: a static chart with a centred trade (da
 - Marker/label de-cluttering when trades sit on adjacent bars.
 
 ### Deferred
-- **Tier-2 series** (`plotSeries` / `updateSeries` / `removeSeries`): a custom "external-series" indicator. Build against a mock `SeriesSource` first. (~1.5–2 days)
-- **`movePaneSeries`**: remove + re-add (needs Tier 2).
+- ~~Tier-2 series~~ built 2026-10-05 (see the Done table). (~1.5–2 days)
 - **Known limitations** (documented in API.md):
   - `prependData` drops older bars, because v9 `updateData` only appends or replaces the last bar. Normal backfill is unaffected.
   - `draw(style)` and `priceLine` `label`/`dash` are recorded but not applied.

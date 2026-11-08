@@ -1,10 +1,15 @@
-// Multi-chart grid demo (kb/CHARTMANAGER.md §6). TradingView-style layout picker over
-// a ChartManager: one SharedDatafeed (dedup + derive-from-base), one SyncController
-// (crosshair / drawings / time / dateRange), and command fan-out for symbol / interval
-// / indicators. Runs standalone on the Mock feed.
+// Multi-chart grid demo (kb/CHARTMANAGER.md §6). TradingView-style workspace over a ChartManager:
+// the LAYOUT state (template, active chart, maximize, sync) lives in the manager; this file only
+// renders it. One shared toolbar + side panel (Object tree / Data window) act on the ACTIVE chart;
+// each chart has its own legend (eye / settings / remove per indicator). Runs on the Mock feed,
+// with a browser-side demo StudyProvider standing in for a backend.
 
-import { ChartManager, periodToMs, type ChartController, type SyncConfig, type DrawTool } from "tickline";
+import {
+  ChartManager, LAYOUTS, layoutGridStyle, layoutCellArea, attachLegend, mountSidePanel, periodToMs,
+  type ChartController, type SyncConfig, type DrawTool, type LayoutTemplate, type LegendHandle, type GridSnapshot,
+} from "tickline";
 import { createMockDatafeed } from "./adapters/MockDatafeed";
+import { createDemoStudies } from "./adapters/DemoStudies";
 
 const DARK = {
   grid: { horizontal: { color: "#1c1c20" }, vertical: { color: "#1c1c20" } },
@@ -24,39 +29,25 @@ const DARK = {
 
 const SYMBOLS = ["NIFTY", "BANKNIFTY", "CRUDEOIL", "GOLD"];
 const DEFAULT_TF = ["1m", "5m", "15m", "1h"];
+const SAVE_KEY = "tickline.demo.grid";
 
+const feed = createMockDatafeed();
+const studies = createDemoStudies(feed);
 const manager = new ChartManager({
-  datafeed: createMockDatafeed(),
+  datafeed: feed,
+  studies,
   timezone: "Asia/Kolkata",
   theme: DARK as never,
-  sync: { crosshair: true, drawings: true, indicators: true, time: true, dateRange: true, symbol: false, interval: false },
+  layout: "2x2",
+  sync: { crosshair: true, drawings: true, indicators: false, time: true, dateRange: true, symbol: false, interval: false },
 });
 
-// ---- layout catalog (mirrors §6.5 / the TradingView picker) ----------------
-interface Preset { id: string; cols: number; rows: number; count: number; areas?: string[]; }
-const PRESETS: Preset[] = [
-  { id: "1",    cols: 1, rows: 1, count: 1 },
-  { id: "2h",   cols: 2, rows: 1, count: 2 },
-  { id: "2v",   cols: 1, rows: 2, count: 2 },
-  { id: "3h",   cols: 3, rows: 1, count: 3 },
-  { id: "1L2R", cols: 2, rows: 2, count: 3, areas: ["a b", "a c"] },
-  { id: "2x2",  cols: 2, rows: 2, count: 4 },
-  { id: "1T3B", cols: 3, rows: 2, count: 4, areas: ["a a a", "b c d"] },
-  { id: "4h",   cols: 4, rows: 1, count: 4 },
-  { id: "3x2",  cols: 3, rows: 2, count: 6 },
-  { id: "2x3",  cols: 2, rows: 3, count: 6 },
-  { id: "4x2",  cols: 4, rows: 2, count: 8 },
-  { id: "3x3",  cols: 3, rows: 3, count: 9 },
-];
-const AREA_LETTERS = "abcdefghi";
-
 const gridEl = el("grid"), layoutsEl = el("layouts"), syncEl = el("sync");
-const statusEl = el("status"), toolsEl = el("tools");
+const statusEl = el("status"), toolsEl = el("tools"), addSel = el("add-ind") as HTMLSelectElement;
 (el("data-badge")).textContent = "MOCK (in-memory)";
 
-interface Cell { chart: ChartController; symbol: string; period: string; wrap: HTMLElement; }
+interface Cell { chart: ChartController; wrap: HTMLElement; legend: LegendHandle; }
 let cells: Cell[] = [];
-let active = 0;
 const memory: { symbol: string; period: string }[] = [];
 
 function defaultsFor(i: number, count: number): { symbol: string; period: string } {
@@ -65,12 +56,12 @@ function defaultsFor(i: number, count: number): { symbol: string; period: string
   return { symbol: SYMBOLS[Math.floor(i / half) % SYMBOLS.length], period: DEFAULT_TF[i % 2] };
 }
 
-function buildCell(i: number, preset: Preset): Cell {
+function buildCell(i: number, t: LayoutTemplate): Cell {
   const wrap = document.createElement("div");
-  wrap.className = "cell" + (i === active ? " active" : "");
-  if (preset.areas) wrap.style.gridArea = AREA_LETTERS[i];
+  wrap.className = "cell";
+  wrap.style.gridArea = layoutCellArea(t, i);
 
-  const def = defaultsFor(i, preset.count);
+  const def = defaultsFor(i, t.count);
   const head = document.createElement("div");
   head.className = "cell-head";
   const symSel = selectFrom(SYMBOLS, def.symbol);
@@ -84,50 +75,62 @@ function buildCell(i: number, preset: Preset): Cell {
   body.append(chartEl); wrap.append(head, body); gridEl.append(wrap);
 
   const chart = manager.addChart(chartEl, { symbol: def.symbol, period: def.period });
-  const cell: Cell = { chart, symbol: def.symbol, period: def.period, wrap };
-
-  wrap.addEventListener("mousedown", () => setActive(i));
-  symSel.onchange = () => { cell.symbol = symSel.value; remember(i, cell); void manager.setSymbol(chart, cell.symbol); };
+  wrap.addEventListener("pointerdown", () => manager.setActive(chart));   // the header selects too
+  symSel.onchange = () => { remember(i, symSel.value, tfInput.value); void manager.setSymbol(chart, symSel.value); };
   tfInput.onchange = () => {
     const v = tfInput.value.trim();
-    try { periodToMs(v); } catch { tfInput.value = cell.period; statusEl.textContent = `invalid interval "${v}"`; return; }
-    cell.period = v; remember(i, cell); void manager.setPeriod(chart, v);
+    try { periodToMs(v); } catch { tfInput.value = chart.periodId; statusEl.textContent = `invalid interval "${v}"`; return; }
+    remember(i, symSel.value, v); void manager.setPeriod(chart, v);
   };
-  return cell;
+  return { chart, wrap, legend: attachLegend(chart) };
 }
 
-function applyLayout(preset: Preset): void {
+/** Re-tile for the manager's template: create / drop charts to match its count. */
+function applyLayout(): void {
+  const t = manager.template;
+  for (const c of cells) c.legend.dispose();
   manager.disposeAll();
   cells = [];
   gridEl.innerHTML = "";
-  gridEl.style.gridTemplateColumns = `repeat(${preset.cols}, 1fr)`;
-  gridEl.style.gridTemplateRows = `repeat(${preset.rows}, 1fr)`;
-  gridEl.style.gridTemplateAreas = preset.areas ? preset.areas.map((r) => `"${r}"`).join(" ") : "";
-  if (active >= preset.count) active = 0;
-  for (let i = 0; i < preset.count; i++) cells.push(buildCell(i, preset));
-  statusEl.textContent = `layout ${preset.id} — ${preset.count} chart${preset.count > 1 ? "s" : ""} · active #${active + 1}`;
-  layoutsEl.querySelectorAll(".lay").forEach((b) => b.classList.toggle("active", (b as HTMLElement).dataset.id === preset.id));
+  Object.assign(gridEl.style, layoutGridStyle(t));
+  for (let i = 0; i < t.count; i++) cells.push(buildCell(i, t));
+  render();
 }
 
-function setActive(i: number): void {
-  active = i;
-  cells.forEach((c, idx) => c.wrap.classList.toggle("active", idx === i));
-  statusEl.textContent = `active #${i + 1} — ${cells[i]?.symbol} ${cells[i]?.period}`;
+/** Paint the layout state: active border, maximize, picker, status. */
+function render(): void {
+  const s = manager.getState();
+  cells.forEach((c, i) => {
+    c.wrap.classList.toggle("active", i === s.active);
+    c.wrap.style.display = s.maximized && i !== s.active ? "none" : "";
+  });
+  if (s.maximized) Object.assign(gridEl.style, { gridTemplateColumns: "1fr", gridTemplateRows: "1fr", gridTemplateAreas: "" });
+  else Object.assign(gridEl.style, layoutGridStyle(manager.template));
+  cells.forEach((c, i) => { c.wrap.style.gridArea = s.maximized ? "" : layoutCellArea(manager.template, i); });
+  layoutsEl.querySelectorAll(".lay").forEach((b) => b.classList.toggle("active", (b as HTMLElement).dataset.id === s.layout));
+  el("max").setAttribute("aria-pressed", String(s.maximized));
+  const a = s.cells[s.active];
+  statusEl.textContent = `layout ${s.layout} — ${s.cells.length} chart${s.cells.length > 1 ? "s" : ""} · active #${s.active + 1}${a ? ` ${a.symbol} ${a.period}` : ""}`;
 }
-function activeChart(): ChartController | undefined { return cells[active]?.chart; }
-function remember(i: number, c: Cell): void { memory[i] = { symbol: c.symbol, period: c.period }; }
+
+let lastLayout = manager.getState().layout;
+manager.on("change", (s) => {
+  if (s.layout !== lastLayout) { lastLayout = s.layout; applyLayout(); return; }
+  render();
+});
+
+function remember(i: number, symbol: string, period: string): void { memory[i] = { symbol, period }; }
 
 // ---- layout picker ---------------------------------------------------------
-for (const p of PRESETS) {
+for (const p of LAYOUTS) {
   const b = document.createElement("button");
-  b.className = "lay"; b.dataset.id = p.id; b.title = p.id;
-  b.style.gridTemplateColumns = `repeat(${p.cols}, 1fr)`;
-  b.style.gridTemplateRows = `repeat(${p.rows}, 1fr)`;
-  if (p.areas) b.style.gridTemplateAreas = p.areas.map((r) => `"${r}"`).join(" ");
-  for (let i = 0; i < p.count; i++) { const c = document.createElement("i"); if (p.areas) c.style.gridArea = AREA_LETTERS[i]; b.append(c); }
-  b.onclick = () => applyLayout(p);
+  b.className = "lay"; b.dataset.id = p.id; b.title = p.label ?? p.id;
+  Object.assign(b.style, layoutGridStyle(p));
+  for (let i = 0; i < p.count; i++) { const c = document.createElement("i"); c.style.gridArea = layoutCellArea(p, i); b.append(c); }
+  b.onclick = () => manager.setLayout(p.id);
   layoutsEl.append(b);
 }
+el("max").onclick = () => manager.setMaximized(!manager.maximized);
 
 // ---- sync panel (LIVE) -----------------------------------------------------
 const SYNC_DIMS: { label: string; key: keyof SyncConfig }[] = [
@@ -135,16 +138,15 @@ const SYNC_DIMS: { label: string; key: keyof SyncConfig }[] = [
   { label: "Crosshair", key: "crosshair" }, { label: "Drawings", key: "drawings" },
   { label: "Indicators", key: "indicators" }, { label: "Time", key: "time" }, { label: "Date range", key: "dateRange" },
 ];
-const initial = manager.getSync();
 for (const { label, key } of SYNC_DIMS) {
   const l = document.createElement("label"); l.className = "tgl";
-  const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!initial[key];
+  const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!manager.getSync()[key];
   cb.onchange = () => manager.setSync({ [key]: cb.checked } as Partial<SyncConfig>);
   l.append(cb, document.createTextNode(" " + label));
   syncEl.append(l);
 }
 
-// ---- draw toolbar + indicator button (act on the ACTIVE chart) -------------
+// ---- draw toolbar + indicator picker (act on the ACTIVE chart) --------------
 const ICON = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${d}</svg>`;
 const TOOLS: { id: DrawTool; label: string; icon: string }[] = [
   { id: "trendline", label: "Trend line", icon: ICON('<line x1="4" y1="20" x2="20" y2="4"/>') },
@@ -155,11 +157,49 @@ const TOOLS: { id: DrawTool; label: string; icon: string }[] = [
 for (const t of TOOLS) {
   const b = document.createElement("button");
   b.className = "tool"; b.title = t.label + " (active chart)"; b.innerHTML = t.icon;
-  b.onclick = () => activeChart()?.draw(t.id);
+  b.onclick = () => manager.activeChart?.draw(t.id);
   toolsEl.append(b);
 }
-(el("add-ema") as HTMLButtonElement).onclick = () => {
-  const c = activeChart(); if (c) manager.addIndicator(c, "EMA", "main", [20, 50]);
+
+const ON_PRICE: [string, number[]][] = [["EMA", [20]], ["SMA", [12, 2]], ["MA", [50]], ["BOLL", [20, 2]], ["SAR", [2, 2, 20]]];
+const OWN_PANE = ["VOL", "MACD", "RSI", "KDJ", "CCI", "OBV"];
+void studies.list().then((list) => {
+  const og = (label: string) => { const g = document.createElement("optgroup"); g.label = label; addSel.append(g); return g; };
+  const s = og("Studies");
+  for (const st of list) s.append(new Option(st.name, `study:${st.id}`));
+  const p = og("On price");
+  for (const [n] of ON_PRICE) p.append(new Option(n, `ind:${n}`));
+  const o = og("Own pane");
+  for (const n of OWN_PANE) o.append(new Option(n, `ind:${n}`));
+});
+addSel.onchange = () => {
+  const chart = manager.activeChart, v = addSel.value;
+  addSel.value = "";
+  if (!chart || !v) return;
+  const [kind, name] = v.split(":");
+  if (kind === "study") manager.addStudy(chart, name);
+  else {
+    const onPrice = ON_PRICE.find(([n]) => n === name);
+    manager.addIndicator(chart, name, onPrice ? "main" : chart.createPane({ height: 90 }), onPrice?.[1]);
+  }
+};
+
+// ---- side panel (Object tree / Data window of the ACTIVE chart) -----------
+mountSidePanel(el("side"), manager);
+
+// ---- save / restore the workspace -----------------------------------------
+el("save").onclick = () => {
+  localStorage.setItem(SAVE_KEY, JSON.stringify(manager.serializeLayout()));
+  statusEl.textContent = "workspace saved";
+};
+el("load").onclick = async () => {
+  const raw = localStorage.getItem(SAVE_KEY);
+  if (!raw) { statusEl.textContent = "nothing saved yet"; return; }
+  const snap = JSON.parse(raw) as GridSnapshot;
+  snap.cells.forEach((c, i) => remember(i, c.symbol, c.period));
+  if (snap.layout && snap.layout !== manager.getState().layout) manager.setLayout(snap.layout);   // re-tiles
+  else applyLayout();
+  await manager.restoreLayout(snap);
 };
 
 // ---- helpers ---------------------------------------------------------------
@@ -171,8 +211,7 @@ function selectFrom(opts: string[], value: string): HTMLSelectElement {
 }
 function spacer(): HTMLElement { const s = document.createElement("span"); s.className = "spacer"; return s; }
 
-// initial layout: the user's 2×2 (NIFTY 1m/5m, BANKNIFTY 1m/5m)
-applyLayout(PRESETS.find((p) => p.id === "2x2")!);
+applyLayout();
 
 // debug hook (dev only) — lets the test harness inspect charts/sync
 (window as unknown as { __grid: unknown }).__grid = { cells: () => cells, manager };

@@ -57,3 +57,10 @@
 .cell-head .spacer { flex: 1; }
 .cell-body { flex: 1; min-height: 0; position: relative; }
 .cell-body > div { width: 100%; height: 100%; }
+
+/* workspace: grid + right side panel (Object tree / Data window of the active chart) */
+.workspace { flex: 1; min-height: 0; display: flex; }
+.workspace .grid { flex: 1; min-width: 0; }
+.side { width: 260px; flex: 0 0 260px; border-left: 1px solid var(--border); background: var(--panel); min-height: 0; }
+#max[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+@media (max-width: 760px) { .side { display: none; } }

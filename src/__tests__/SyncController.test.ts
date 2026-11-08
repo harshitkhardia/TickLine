@@ -30,6 +30,7 @@ class FakeChart {
   setCrosshair(ts: number, value?: number): void { this.calls.push(["xhair", ts, value]); }
   clearCrosshair(): void { this.calls.push(["xhairClear"]); }
   scrollTo(ts: number): void { this.calls.push(["scroll", ts]); }
+  async jumpTo(ts: number): Promise<void> { this.calls.push(["jump", ts]); }
   setVisibleRange(from: number, to: number): void { this.calls.push(["range", from, to]); this.emit("visibleRangeChange", { from, to }); }
 
   count(kind: string): number { return this.calls.filter((c) => c[0] === kind).length; }
@@ -62,14 +63,44 @@ describe("SyncController — crosshair (symbol-scoped)", () => {
   });
 });
 
+describe("SyncController — timeCursor (cross-symbol, time only)", () => {
+  it("gives other-symbol charts a time-only cursor, same-symbol ones the full crosshair", () => {
+    const { charts } = setup(["NIFTY", "NIFTY", "NIFTY_ATM_CE"], { ...ALL_ON, timeCursor: true });
+    const [a, b, ce] = charts;
+    a.emit("crosshairMove", { ts: 5000, value: 24300 });
+    expect(b.calls).toContainEqual(["xhair", 5000, 24300]);
+    expect(ce.calls).toContainEqual(["xhair", 5000, undefined]);
+    a.emit("crosshairMove", { ts: 0, value: 0 });
+    expect(ce.count("xhairClear")).toBe(1);
+  });
+  it("is off unless enabled", () => {
+    const { charts } = setup(["NIFTY", "NIFTY_ATM_CE"]);
+    charts[0].emit("crosshairMove", { ts: 5000, value: 24300 });
+    expect(charts[1].count("xhair")).toBe(0);
+  });
+  it("gives a same-symbol peer the time line when crosshair sync is off", () => {
+    const { charts } = setup(["NIFTY", "NIFTY"], { ...ALL_ON, crosshair: false, timeCursor: true });
+    charts[0].emit("crosshairMove", { ts: 5000, value: 24300 });
+    expect(charts[1].calls).toEqual([["xhair", 5000, undefined]]);
+  });
+  it("drives a same-symbol peer once (full crosshair) when both flags are on", () => {
+    const { charts } = setup(["NIFTY", "NIFTY"], { ...ALL_ON, timeCursor: true });
+    charts[0].emit("crosshairMove", { ts: 5000, value: 24300 });
+    expect(charts[1].calls).toEqual([["xhair", 5000, 24300]]);
+  });
+});
+
 describe("SyncController — time (click → scroll, whole layout)", () => {
-  it("scrolls every other chart to the clicked ts regardless of symbol", () => {
+  it("centres every other chart on the clicked ts regardless of symbol", async () => {
     const { charts } = setup(["NIFTY", "NIFTY", "BANKNIFTY"]);
     const [a, b, c] = charts;
     a.emit("click", { ts: 7777, value: 1 });
-    expect(b.calls).toContainEqual(["scroll", 7777]);
-    expect(c.calls).toContainEqual(["scroll", 7777]); // whole layout, not symbol-scoped
-    expect(a.count("scroll")).toBe(0);                 // source doesn't scroll itself
+    await Promise.resolve();
+    expect(b.calls).toContainEqual(["jump", 7777]);
+    expect(c.calls).toContainEqual(["jump", 7777]);   // whole layout, not symbol-scoped
+    expect(a.count("jump")).toBe(0);                   // source doesn't scroll itself
+    expect(b.calls).toContainEqual(["xhair", 7777, 1]);         // same symbol: time + price
+    expect(c.calls).toContainEqual(["xhair", 7777, undefined]); // other symbol: time only
   });
 });
 

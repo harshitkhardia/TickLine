@@ -82,8 +82,8 @@ export function createSharedDatafeed(base: Datafeed, opts: SharedDatafeedOptions
   }
 
   return {
-    getBars(symbol, period, from, to) {
-      return base.getBars(symbol, period, from, to); // per-TF backfill, unchanged
+    getBars(symbol, period, from, to, countBack) {
+      return base.getBars(symbol, period, from, to, countBack); // per-TF backfill, unchanged
     },
     // bounded (historical) host feeds keep their span through the hub
     ...(base.getRange ? { getRange: (symbol: string, period: Period) => base.getRange!(symbol, period) } : {}),

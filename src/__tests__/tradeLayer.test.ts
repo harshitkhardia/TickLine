@@ -111,6 +111,40 @@ describe("TradeLayer", () => {
     layer.setLevels([{ fromTs: T0, toTs: T0 + 5 * MIN, price: 1 }]);
     layer.clear();
     expect([...f.overlays.values()].map((o) => o.name)).toEqual(["segment"]);
-    expect(layer.counts).toEqual({ markers: 0, positions: 0, levels: 0 });
+    expect(layer.counts).toEqual({ markers: 0, positions: 0, levels: 0, shapes: 0 });
+  });
+});
+
+describe("TradeLayer shapes", () => {
+  it("draws a shape once any part of its span is loaded, per named set", () => {
+    const f = fakeChart();
+    const layer = new TradeLayer(f.chart, () => MIN);
+    f.setBars(10);                                          // loaded: T0 … T0+9m
+    layer.setShapes([
+      { kind: "segment", t1: T0, p1: 100, t2: T0 + 5 * MIN, p2: 105, color: "#f00" },
+      { kind: "box", t1: T0 + 8 * MIN, t2: T0 + 30 * MIN, top: 110, bottom: 100 },   // starts inside
+      { kind: "label", ts: T0 + 20 * MIN, price: 101, text: "BOS" },                   // not loaded yet
+    ], "study");
+    expect(f.byName("tlSegment")).toHaveLength(1);
+    expect(f.byName("tlBox")).toHaveLength(1);
+    expect(f.byName("tlLabel")).toHaveLength(0);
+    f.setBars(25); layer.sync();
+    expect(f.byName("tlLabel")).toHaveLength(1);
+    expect(f.byName("tlLabel")[0].extendData).toMatchObject({ text: "BOS", position: "center" });
+  });
+
+  it("replacing one set leaves the other sets and the trade markers alone", () => {
+    const f = fakeChart();
+    const layer = new TradeLayer(f.chart, () => MIN);
+    f.setBars(10);
+    layer.setMarkers([{ ts: T0, position: "belowBar", shape: "arrowUp" }]);
+    layer.setShapes([{ kind: "label", ts: T0, price: 1, text: "a" }], "a");
+    layer.setShapes([{ kind: "label", ts: T0, price: 1, text: "b" }], "b");
+    layer.setShapes([], "a");
+    expect(f.byName("tlLabel").map((o) => o.extendData.text)).toEqual(["b"]);
+    expect(f.byName("tlMarker")).toHaveLength(1);
+    layer.clearShapes();
+    expect(f.byName("tlLabel")).toHaveLength(0);
+    expect(layer.counts.shapes).toBe(0);
   });
 });

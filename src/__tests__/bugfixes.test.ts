@@ -21,6 +21,7 @@ function makeChartSpy() {
     setBarSpace: log("setBarSpace"), scrollToTimestamp: log("scrollToTimestamp"),
     scrollToDataIndex: log("scrollToDataIndex"), scrollByDistance: log("scrollByDistance"),
     getBarSpace: () => 10, resize: () => {}, setStyles: () => {}, setTimezone: () => {},
+    scrollToRealTime: log("scrollToRealTime"), getOffsetRightDistance: () => 80,
     getDataList: () => chart.__data,
     __data: [] as any[], __range: { from: 0, to: 0 }, __actions: {} as Record<string, any>, __load: null as any,
   };
@@ -81,7 +82,19 @@ describe("BUG-01 setVisibleRange / getVisibleRange speak timestamps", () => {
     const seen: any[] = [];
     c.on("visibleRangeChange", (e) => seen.push(e));
     spy.chart.__actions.v();
-    expect(seen).toEqual([{ from: T0 + 10 * MIN, to: T0 + 19 * MIN }]);
+    expect(seen).toEqual([{ from: T0 + 10 * MIN, to: T0 + 19 * MIN, atEnd: false }]);
+    spy.chart.__range = { from: 50, to: 100 }; // newest bar in view
+    spy.chart.__actions.v();
+    expect(seen[1].atEnd).toBe(true);
+  });
+
+  it("atEnd (source follows its newest bar): keeps the right gap instead of pinning `to` to the edge", () => {
+    const c = mount({});
+    spy.chart.__data = kbars(100);
+    c.setVisibleRange(T0 + 50 * MIN, T0 + 99 * MIN, true);
+    expect(spy.calls.find((x) => x.method === "setBarSpace")!.args[0]).toBeCloseTo((1000 - 80) / 50);
+    expect(spy.calls.some((x) => x.method === "scrollToRealTime")).toBe(true);
+    expect(spy.calls.some((x) => x.method === "scrollToDataIndex")).toBe(false);
   });
 });
 
@@ -125,8 +138,8 @@ describe("BUG-03 live subscription resumes after paging back to the feed end", (
   });
 });
 
-describe("BUG-09 Tier-2 stubs report errors instead of throwing", () => {
-  it("plotSeries / movePaneSeries emit on the error channel", () => {
+describe("BUG-09 series methods report bad input instead of throwing", () => {
+  it("plotSeries without a label / movePaneSeries on an unknown id emit on the error channel", () => {
     const c = mount({});
     const errs: any[] = [];
     c.on("error", (e) => errs.push(e));
@@ -187,5 +200,17 @@ describe("BUG-08 forming-bar marker follows the bar's high", () => {
     data = data.map((b, i) => (i === 2 ? { ...b, high: 15 } : b));
     layer.sync();
     expect(overlays.get("m").points[0].value).toBe(15);
+  });
+});
+
+describe("BUG-10 a disposed chart leaves no loading overlay behind", () => {
+  it("setSymbol after dispose (React StrictMode double mount) adds nothing to the element", async () => {
+    spy = makeChartSpy();
+    const el = document.createElement("div");
+    const c = createChart(el, { datafeed: { getBars: async () => [], subscribe: () => () => {} } as Datafeed });
+    c.dispose();
+    await c.setSymbol("NIFTY");
+    expect(el.children.length).toBe(0);
+    expect(c.loadingState).toBe("ready");
   });
 });

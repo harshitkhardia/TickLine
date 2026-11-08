@@ -148,7 +148,7 @@ The overlay registry was re-verified the same way and matches the list above.
 Hard-won behaviour of KLineChart `9.8.12` that TickLine's code depends on.
 
 1. **Load directions:** `Forward` = **older** bars (prepend, scroll-left backfill, fires when `from === 0`). `Backward` = **newer** bars (append), and it fires right after `applyNewData` because the view starts pinned to the right.
-2. **A Backward append keeps the right-edge offset**, so the view jumps to the new end. Compensate with `scrollByDistance(+n × barSpace)` (positive = toward older) and decline the re-entrant fire.
+2. **A Backward append keeps the right-edge offset**, so the view jumps to the new end. Compensate with `scrollByDistance(+n × barSpace)` (positive = toward older) and decline the re-entrant fire. Exception: once the chart is live (subscribed), Backward pages are catch-up and the view stays pinned (BUG-11).
 3. **`scrollToTimestamp` / `scrollToDataIndex` put the target at the right edge**, not the centre. Centring needs `scrollToDataIndex(idx + halfScreen)`.
 4. **`getVisibleRange()` returns bar indices**, not timestamps.
 5. **`OnVisibleRangeChange` fires synchronously** inside a programmatic scroll, so an echo guard can be a try/finally flag; no timer needed.
@@ -172,3 +172,5 @@ Hard-won behaviour of KLineChart `9.8.12` that TickLine's code depends on.
    load callback covers normal backfill.
 
 Everything else is a thin pass-through. **No blocking surprises** — the v1 Tier-1 chart is fully expressible on v9 `9.8.12`.
+
+**Price-axis wheel (BUG-13):** v9 scales a y-axis only by dragging it (`axisOptions.scrollZoomEnabled`, default on); its wheel handler zooms time only. TickLine adds a capture-phase wheel listener that rescales the hovered pane's axis via the internal `getDrawPaneById(id).getAxisComponent().setRange()` + `adjustPaneViewport` — the same calls v9's drag makes. Re-check on a KLineChart upgrade.

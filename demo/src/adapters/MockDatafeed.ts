@@ -1,44 +1,60 @@
-// MockDatafeed — self-contained in-memory random walk. No backend required.
+// MockDatafeed — self-contained synthetic prices. No backend required.
 // Used as a fallback (VITE_USE_MOCK=1) so the demo runs standalone / in CI.
 // Always marks data as synthetic via onMockFlag(true).
+//
+// Price is a fixed function of (symbol, time): a few slow waves plus per-minute noise. Every
+// window, every timeframe and the live tail sample the SAME path, so a 5m bar is exactly the
+// fold of its 1m bars and the live edge continues the history (a per-request random walk
+// made 1m/5m disagree and the live tail jump).
 
 import type { Datafeed } from "tickline";
 import { type Bar, type Period, type Unsubscribe } from "tickline";
 
+const MIN = 60_000;
 const PERIOD_MS: Record<string, number> = {
-  "1m": 60_000, "3m": 180_000, "5m": 300_000, "15m": 900_000,
-  "1h": 3_600_000, "1d": 86_400_000,
+  "1m": MIN, "3m": 3 * MIN, "5m": 5 * MIN, "15m": 15 * MIN, "30m": 30 * MIN,
+  "1h": 60 * MIN, "4h": 240 * MIN, "1d": 1440 * MIN,
 };
 
-// Mulberry32 — tiny deterministic PRNG so the mock chart is stable per symbol.
-function rng(seed: number) {
-  let a = seed >>> 0;
-  return () => {
-    a |= 0; a = (a + 0x6D2B79F5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+function hash(n: number): number { // deterministic 0..1 from an integer
+  let t = (n + 0x6D2B79F5) | 0;
+  t = Math.imul(t ^ (t >>> 15), 1 | t);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+function symbolSeed(symbol: string): number {
+  return Array.from(symbol).reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
+}
+
+/** Price of `symbol` at minute `m` (ms epoch / 60k). */
+function priceAt(seed: number, m: number): number {
+  const base = 20000 + (Math.abs(seed) % 5000);
+  const wave = 0.03 * Math.sin(m / 1440 + seed) + 0.01 * Math.sin(m / 97 + seed / 3) + 0.004 * Math.sin(m / 13);
+  const noise = (hash(m ^ seed) - 0.5) * 0.0015;
+  return base * (1 + wave + noise);
+}
+
+function barAt(seed: number, ts: number, step: number, upto = Infinity): Bar {
+  const m0 = Math.floor(ts / MIN);
+  const m1 = Math.min(m0 + step / MIN, Math.floor(upto / MIN) + 1);
+  let high = -Infinity, low = Infinity, volume = 0;
+  for (let m = m0; m < m1; m++) {
+    const p = priceAt(seed, m);
+    high = Math.max(high, p); low = Math.min(low, p);
+    volume += 500 + Math.floor(hash(m * 7 + seed) * 1500);
+  }
+  const open = priceAt(seed, m0);
+  const close = priceAt(seed, m1 - 1);
+  return { ts, open, high: Math.max(high, open), low: Math.min(low, open), close, volume };
 }
 
 function genBars(symbol: string, period: Period, from: number, to: number): Bar[] {
   const step = PERIOD_MS[period] ?? PERIOD_MS["5m"];
-  const seed = Array.from(symbol).reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
-  const rand = rng(seed);
+  const seed = symbolSeed(symbol);
   const bars: Bar[] = [];
-  let price = 20000 + Math.floor(rand() * 5000);
-  // align the first bucket
-  let t = Math.floor(from / step) * step;
-  for (; t < to; t += step) {
-    const drift = (rand() - 0.5) * price * 0.004;
-    const open = price;
-    const close = Math.max(1, open + drift);
-    const high = Math.max(open, close) * (1 + rand() * 0.002);
-    const low = Math.min(open, close) * (1 - rand() * 0.002);
-    const volume = 1000 + Math.floor(rand() * 9000);
-    bars.push({ ts: t, open, high, low, close, volume });
-    price = close;
-  }
+  const end = Math.min(to, Date.now());
+  for (let t = Math.floor(from / step) * step; t <= end; t += step) bars.push(barAt(seed, t, step, end));
   return bars;
 }
 
@@ -50,19 +66,10 @@ export function createMockDatafeed(): Datafeed {
     },
     subscribe(symbol, period, onBar) {
       const step = PERIOD_MS[period] ?? PERIOD_MS["5m"];
-      let price = 22000;
+      const seed = symbolSeed(symbol);
       const timer = setInterval(() => {
         const now = Date.now();
-        const bucket = Math.floor(now / step) * step;
-        const drift = (Math.random() - 0.5) * price * 0.003;
-        const close = Math.max(1, price + drift);
-        const open = price;
-        const bar: Bar = {
-          ts: bucket, open, high: Math.max(open, close), low: Math.min(open, close),
-          close, volume: 500 + Math.floor(Math.random() * 1500),
-        };
-        onBar(bar);
-        price = close;
+        onBar(barAt(seed, Math.floor(now / step) * step, step, now)); // the forming bar so far
       }, 1000);
       return (() => clearInterval(timer)) as Unsubscribe;
     },

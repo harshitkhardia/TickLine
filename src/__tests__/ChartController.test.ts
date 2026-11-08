@@ -60,7 +60,7 @@ describe("ChartController.addIndicator — isStack rule (A1) + main->candle_pane
     const { chart, calls } = fresh();
     chart.addIndicator("EMA", "main", [20, 50]);
     const c = calls.find((x) => x.method === "createIndicator")!;
-    expect(c.args[0]).toEqual({ name: "EMA", calcParams: [20, 50] });
+    expect(c.args[0]).toEqual({ name: "EMA", calcParams: [20, 50], visible: true });
     expect(c.args[1]).toBe(true);            // isStack: overlay on candles
     expect(c.args[2]).toEqual({ id: "candle_pane" }); // "main" -> candle_pane
   });
@@ -143,7 +143,8 @@ describe("ChartController drawing lifecycle events (Step 2)", () => {
     let created: any = null;
     chart.on("drawingCreated", (e) => { created = e; });
     chart.draw("hline", [{ ts: 100, value: 50 }]);
-    expect(created).toEqual({ id: "overlay_1", tool: "hline", points: [{ ts: 100, value: 50 }] });
+    expect(created).toMatchObject({ id: "overlay_1", tool: "hline", points: [{ ts: 100, value: 50 }] });
+    expect(created.style.line.color).toBeTruthy(); // the drawing's full style rides along (sync / save)
   });
 
   it("onDrawEnd callback converts v9 {timestamp,value} -> TickLine {ts,value} and emits drawingCreated", () => {
@@ -156,7 +157,7 @@ describe("ChartController drawing lifecycle events (Step 2)", () => {
     const createCall = calls.find((c) => c.method === "createOverlay")!;
     const handlers = createCall.args[0] as { onDrawEnd: (e: any) => boolean };
     handlers.onDrawEnd({ overlay: { id: "overlay_1", points: [{ timestamp: 200, value: 99 }, { timestamp: 300, value: 77 }] } });
-    expect(created).toEqual({ id: "overlay_1", tool: "segment", points: [{ ts: 200, value: 99 }, { ts: 300, value: 77 }] });
+    expect(created).toMatchObject({ id: "overlay_1", tool: "segment", points: [{ ts: 200, value: 99 }, { ts: 300, value: 77 }] });
   });
 
   it("onPressedMoveEnd emits drawingModified; onRemoved emits drawingRemoved", () => {
@@ -182,6 +183,15 @@ describe("ChartController drawing lifecycle events (Step 2)", () => {
       panes: [], seriesSpecs: [], viewRange: { from: 0, to: 1 },
     });
     expect(count).toBe(0);
+  });
+
+  it("a drawing still being placed (no points yet) is not saved, and empty saves don't restore", () => {
+    const { chart, calls } = fresh();
+    chart.draw("fib");                                        // interactive: no points until placed
+    expect(chart.serialize().drawings).toHaveLength(0);
+    const before = calls.filter((c) => c.method === "createOverlay").length;
+    chart.restore({ version: 1, drawings: [{ id: "x", tool: "fib", points: [] }], panes: [], seriesSpecs: [], viewRange: null } as never);
+    expect(calls.filter((c) => c.method === "createOverlay").length).toBe(before);
   });
 
   it("clearDrawings emits drawingRemoved for each known drawing", () => {
@@ -235,8 +245,16 @@ describe("ChartController — bounded (historical/replay) feeds", () => {
     const { chart, getBars, calls } = bounded();
     await chart.setSymbol("NIFTY");
     const cb = calls.find((c) => c.method === "setLoadDataCallback")!.args[0];
-    const done = vi.fn();
     const after = END - 2 * 86_400_000;
+    // already live at the feed's end (replay catch-up): append, but keep the view pinned right
+    const pinned = vi.fn();
+    cb({ type: "backward", data: { timestamp: after }, callback: pinned });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(pinned.mock.calls[0][0].length).toBe(2);
+    expect(calls.some((c) => c.method === "scrollByDistance")).toBe(false);
+    // opened mid-history (jumpTo, not live): page newer bars and hold the view in place
+    await chart.jumpTo(START + 20 * 86_400_000);
+    const done = vi.fn();
     cb({ type: "backward", data: { timestamp: after }, callback: done });
     await new Promise((r) => setTimeout(r, 0));
     expect(getBars.mock.calls.slice(-1)[0].slice(2)).toEqual([after + 1, after + 7 * 86_400_000]);
@@ -250,6 +268,89 @@ describe("ChartController — bounded (historical/replay) feeds", () => {
     const liveDone = vi.fn();
     liveCb({ type: "backward", data: { timestamp: after }, callback: liveDone });
     expect(liveDone).toHaveBeenCalledWith([], false);
+  });
+
+  it("history: opens on the newest N bars, pages N more, and stops at the cap", async () => {
+    spy = makeChartSpy();
+    const M = 60_000;
+    // a feed that ignores countBack: TickLine keeps the newest N itself
+    const getBars = vi.fn(async (_s: string, _p: string, _from: number, to: number, _n?: number) =>
+      Array.from({ length: 10 }, (_, i) => ({ ts: to - (9 - i) * M, open: 1, high: 1, low: 1, close: 1, volume: 0 })));
+    const chart = createChart(document.createElement("div"), {
+      datafeed: { getBars, subscribe: () => () => {}, getRange: () => ({ from: START, to: END }) },
+      history: { bars: () => 4, max: 6 },
+    } as never);
+    await chart.setSymbol("NIFTY");
+    expect(getBars.mock.calls[0][4]).toBe(4);
+    const first = spy.calls.find((c) => c.method === "applyNewData")!.args;
+    expect(first[0]).toHaveLength(4);
+    expect(first[1]).toBe(true);                               // older bars exist, under the cap
+    const cb = spy.calls.find((c) => c.method === "setLoadDataCallback")!.args[0];
+    spy.chart.__data = first[0];
+    const page = vi.fn();
+    cb({ type: "forward", data: { timestamp: first[0][0].timestamp }, callback: page });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(getBars.mock.calls[1][4]).toBe(2);                   // clipped to the cap (6 - 4)
+    expect(page.mock.calls[0][0]).toHaveLength(2);
+    expect(page.mock.calls[0][1]).toBe(false);                  // at the cap: no more
+    spy.chart.__data = [...page.mock.calls[0][0], ...first[0]];
+    const capped = vi.fn();
+    cb({ type: "forward", data: { timestamp: spy.chart.__data[0].timestamp }, callback: capped });
+    expect(capped).toHaveBeenCalledWith([], false);
+    expect(getBars).toHaveBeenCalledTimes(2);
+  });
+
+  it("click: a tap anywhere on the price pane emits its bar time; a drag (pan) does not", () => {
+    const { chart } = fresh();
+    spy.chart.getSize = () => ({ left: 0, top: 0, width: 500, height: 300 });
+    spy.chart.convertFromPixel = ([p]: any[]) => [{ timestamp: 1_000_000 + p.x, value: 100 + p.y }];
+    const clicks: any[] = [];
+    chart.on("click", (e) => clicks.push(e));
+    const el = chart.element;
+    const press = (x0: number, x1: number) => {
+      el.dispatchEvent(new MouseEvent("pointerdown", { clientX: x0, clientY: 50 }));
+      el.dispatchEvent(new MouseEvent("pointerup", { clientX: x1, clientY: 50 }));
+    };
+    press(120, 121);                          // empty space between candles: still a click
+    press(120, 220);                          // a pan
+    press(600, 600);                          // on the price axis, outside the pane
+    expect(clicks).toEqual([{ ts: 1_000_121, value: 150 }]);
+  });
+
+  it("a synced time outside the view shows an edge hint on that side; in view hides it", () => {
+    const { chart } = fresh();
+    spy.chart.getSize = () => ({ left: 0, top: 0, width: 500, height: 300 });
+    spy.chart.__data = [5, 6, 7].map((m) => ({ timestamp: m * 60_000, open: 1, high: 1, low: 1, close: 1, volume: 0 }));
+    spy.chart.getVisibleRange = () => ({ from: 0, to: 3 });
+    const hint = () => chart.element.querySelector<HTMLDivElement>("div[style*='pointer-events']");
+    chart.setCrosshair(60_000);               // before the first bar in view
+    expect(hint()?.textContent?.startsWith("◀")).toBe(true);
+    chart.setCrosshair(60 * 60_000);          // after the last
+    expect(hint()?.textContent?.endsWith("▶")).toBe(true);
+    chart.setCrosshair(6 * 60_000);           // in view
+    expect(hint()?.style.display).toBe("none");
+  });
+
+  it("touch on the price axis scales it (v9 only does this for a mouse)", () => {
+    const { chart } = fresh();
+    let range = { from: 100, to: 200, range: 100, realFrom: 100, realTo: 200, realRange: 100 };
+    const axis = { getRange: () => range, getScrollZoomEnabled: () => true, convertToRealValue: (v: number) => v, setRange: (r: typeof range) => { range = r; } };
+    spy.chart.getSize = (_id: string, pos?: string) => (pos === "yAxis" ? { left: 500, top: 0, width: 60, height: 300 } : null);
+    spy.chart.getDrawPaneById = () => ({ getAxisComponent: () => axis });
+    const el = chart.element;
+    const ptr = (type: string, y: number, pointerType = "touch") => {
+      const e = new MouseEvent(type, { clientX: 530, clientY: y, cancelable: true });
+      Object.defineProperties(e, { pointerType: { value: pointerType }, pointerId: { value: 1 } });
+      el.dispatchEvent(e);
+    };
+    ptr("pointerdown", 100); ptr("pointermove", 260); ptr("pointerup", 260);    // drag down 160 px
+    expect(range.range).toBeCloseTo(100 * Math.E);                              // compressed: wider range
+    expect((range.from + range.to) / 2).toBeCloseTo(150);                       // about the centre
+    const wide = range.range;
+    ptr("pointerdown", 260); ptr("pointermove", 100); ptr("pointerup", 100);    // drag back up
+    expect(range.range).toBeCloseTo(wide / Math.E);
+    ptr("pointerdown", 100, "mouse"); ptr("pointermove", 260, "mouse");         // a mouse: v9 handles it
+    expect(range.range).toBeCloseTo(wide / Math.E);
   });
 
   it("theme 'dark' passes TickLine's full palette to init and paints the background", () => {

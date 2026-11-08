@@ -181,12 +181,16 @@ charts another; nothing crosses symbols (different price scales / levels).
 > concern, not a config one.
 
 ### 5.4 Time — pointer anchor, scroll-into-frame
-When you **click** time `T` on one chart (click-only — hover rejected to avoid jitter), every other chart does
-`scrollTo(T)` (+ `setCrosshair(T)`) so `T` is **brought into view** — without forcing their window bounds
-to match. This is the "my 5m chart is behind, I click the 1m chart, both jump to that time+price" case.
-Mapping `T` into each chart's own bucket (a 1m `T` → the 5m bucket containing it) needs no code: v9
-resolves a timestamp to the nearest loaded bar. Note that `scrollTo` puts `T` at the chart's **right
-edge**, not the centre.
+When you **click** time `T` anywhere on one chart's price pane (not only on a candle body; a press that
+moves > 4 px or lasts > 500 ms is a pan, not a click; click-only — hover rejected to avoid jitter), every
+other chart does `jumpTo(T)` then `setCrosshair(T)`: `T` is **centred** in view (bars around it are loaded
+first if that chart hasn't got them), without forcing their window bounds to match. The price line goes
+only on charts of the same symbol. This is the "my 5m chart is behind, I click the 1m chart, both jump to
+that time+price" case. Mapping `T` into each chart's own bucket (a 1m `T` → the 5m bucket containing it)
+needs no code: v9 resolves a timestamp to the nearest loaded bar.
+
+A synced cursor (crosshair / timeCursor) at a time a chart isn't showing puts an **edge pill** on that
+chart ("◀ 13 May 09:40" / "… ▶") instead of vanishing off-screen; a click brings it into view.
 
 ### 5.5 Date range — identical window
 `setVisibleRange(from,to)` fanned to all. Distinct from Time: Date-range forces the **same span** on every
@@ -254,6 +258,7 @@ interface SyncConfig {                // REPLACED the original {symbol,crosshair
   symbol?: boolean;
   interval?: boolean;                 // was `timeframe`
   crosshair?: boolean;                // cross price-line position, symbol-scoped (§5.3)
+  timeCursor?: boolean;               // time-only line on charts not following the crosshair (D-CM4, default off)
   drawings?: boolean;                 // replicate drawings, symbol-scoped (§5.3)
   indicators?: boolean;               // replicate indicator definitions, symbol-scoped (§5.3)
   time?: boolean;                     // click → scroll-into-frame (§5.4)
