@@ -66,3 +66,9 @@ const view = new BacktestView(document.getElementById("view")!, {
   speed: 20,
 });
 (window as unknown as { view: BacktestView }).view = view; // poke at it from devtools
+
+// ?trade=N opens the viewer on trade N (1-based), e.g. backtest.html?trade=3 — handy for sharing a link.
+const tradeParam = Number(new URLSearchParams(location.search).get("trade"));
+if (Number.isInteger(tradeParam) && tradeParam > 0) {
+  setTimeout(() => void view.gotoTrade(tradeParam - 1), 0);
+}

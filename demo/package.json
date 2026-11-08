@@ -8,7 +8,9 @@
     "demo:mock": "cross-env VITE_USE_MOCK=1 vite --port 5173",
     "demo:grid": "vite --port 5173 --open /grid.html",
     "build": "tsc --noEmit",
-    "demo:backtest": "vite --port 5173 --open /backtest.html"
+    "demo:backtest": "vite --port 5173 --open /backtest.html",
+    "build:pages": "cross-env VITE_USE_MOCK=1 DEMO_BASE=/TickLine/ vite build",
+    "preview:pages": "vite preview --base /TickLine/ --port 4173"
   },
   "dependencies": {
     "klinecharts": "9.8.12"

@@ -45,7 +45,38 @@ npm run demo:backtest # http://localhost:5173/backtest.html
 
 `BacktestView` (the same component the Jupyter widget mounts) over 40 synthetic NIFTY-like 1m sessions
 with simulated stop / 2R trades and PDH/PDL. Try **Replay**, ▶, the speed menu, the scrubber and ◀ trade ▶.
-The multi-chart grid is `npm run demo:grid`.
+Add `?trade=N` to the URL to open on trade N.
+
+### Option D — multi-chart grid (no backend)
+
+```bash
+npm install
+npm run demo:grid     # http://localhost:5173/grid.html
+```
+
+Opens a 2×2 of NIFTY 1m / NIFTY 5m / BANKNIFTY 1m / BANKNIFTY 5m through `ChartManager`. Things to try:
+
+- **Layout bar:** pick any of the 13 layouts (1 chart up to 3×3). **Maximize** blows the active chart up to
+  the whole grid. **Save** / **Load** store the whole workspace in localStorage.
+- **Sync bar:** toggle Symbol, Interval, Crosshair, Drawings, Indicators, Time and Date range live.
+  Crosshair, drawings and indicators only link charts of the same symbol.
+- **Multi-timeframe:** type any minute interval (`3m`, `10m`, `17m`) into a chart's interval box. Every
+  timeframe is built from one 1m stream per symbol, so the 2×2 opens 2 subscriptions, not 4.
+- Click a chart to make it **active**: the drawing tools and **+ Indicator** act on it, then sync copies the
+  result to the matching charts. The side panel has the **Object tree** and **Data window**.
+
+What each sync option does is in the [main README](../README.md#sync-options) and
+[kb/CHARTMANAGER.md](../kb/CHARTMANAGER.md).
+
+### Build the static site (GitHub Pages)
+
+```bash
+npm run build:pages   # mock data, base /TickLine/ -> dist/
+npm run preview:pages # http://localhost:4173/TickLine/
+```
+
+[.github/workflows/pages.yml](../.github/workflows/pages.yml) runs this on every push to `main` and publishes
+`dist/` to https://harshitkhardia.github.io/TickLine/.
 
 ## What the demo exercises
 
@@ -59,6 +90,10 @@ The multi-chart grid is `npm run demo:grid`.
 | Built-in drawing tools | `draw(tool)` interactive mode |
 | Crosshair event | `on("crosshairMove")` → status bar |
 | Layout persistence | `serialize()` / `restore()` ↔ localStorage |
+| Multi-chart grid + layouts | `ChartManager` + `LAYOUTS` / `layoutGridStyle` (grid.html) |
+| Grid sync | `manager.setSync({ symbol, interval, crosshair, drawings, indicators, time, dateRange })` |
+| Multi-timeframe from one feed | `SharedDatafeed` (inside `ChartManager`): one 1m stream per symbol |
+| Backtest + bar replay | `BacktestView` (backtest.html) |
 
 ## Files
 
