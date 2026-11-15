@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TickLine — Glossary</title>
+<style>
+:root{--bg:#120d0a;--panel:#1b140f;--card:#2a1f17;--line:#4a392b;--accent:#f6c48f;--accent2:#e0a96d;
+  --fg:#ffffff;--fg2:#f1e6da;--muted:#c9b8a6;--code:#211812;--link:#7dd3fc;
+  --note:#7dd3fc;--tip:#4ade80;--important:#c084fc;--warning:#fbbf24;--caution:#f87171;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--fg2);
+  font-family:'Segoe UI Variable Text','Segoe UI Variable Display','Segoe UI','Aptos','Plus Jakarta Sans','Inter','Outfit',system-ui,-apple-system,sans-serif;
+  font-size:16px;line-height:1.65}
+.top{position:sticky;top:0;z-index:5;display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:12px 24px;
+  background:rgba(18,13,10,.9);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.brand{font-weight:700;color:var(--accent);letter-spacing:.06em;text-transform:uppercase;font-size:12px;margin-right:12px}
+.tab{color:var(--fg2);text-decoration:none;padding:6px 14px;border:1px solid var(--line);border-radius:999px;font-size:14px;transition:all .15s}
+.tab:hover{border-color:var(--accent);color:var(--fg)}
+.tab.on{background:var(--card);border-color:var(--accent);color:var(--fg);font-weight:600}
+.tab.ext,.tab.dir{border-style:dashed}
+.tab.up{color:var(--muted)}
+.wrap{display:grid;grid-template-columns:250px minmax(0,1fr);gap:40px;max-width:1300px;margin:0 auto;padding:32px 24px 80px}
+aside{position:sticky;top:80px;align-self:start;display:flex;flex-direction:column;gap:2px;max-height:calc(100vh - 100px);overflow:auto}
+aside a{color:var(--muted);text-decoration:none;font-size:13.5px;padding:6px 10px;border-left:2px solid var(--line);line-height:1.35}
+aside a.l3{padding-left:22px;font-size:13px}
+aside a:hover,aside a.on{color:var(--fg);border-left-color:var(--accent)}
+.side-h{margin:18px 0 4px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+main{min-width:0}
+h1{font-family:'Segoe UI Variable Display','Segoe UI',system-ui,sans-serif;color:var(--fg);font-size:34px;line-height:1.2;margin:0 0 18px;letter-spacing:-.01em;text-wrap:balance}
+h2{color:var(--fg);font-size:23px;margin:44px 0 14px;padding-top:18px;border-top:1px solid var(--line);position:relative;text-wrap:balance}
+h3{color:var(--accent);font-size:18px;margin:28px 0 10px;position:relative}
+h4{color:var(--fg);font-size:16px;margin:22px 0 8px}
+.anchor{position:absolute;left:-22px;color:var(--line);text-decoration:none;opacity:0;transition:opacity .15s}
+h2:hover .anchor,h3:hover .anchor{opacity:1}
+a{color:var(--link)}
+p,li{color:var(--fg2)}
+strong{color:var(--fg)}
+img{max-width:100%;border-radius:8px}
+hr{border:0;border-top:1px solid var(--line);margin:32px 0}
+code{font-family:'Cascadia Code','Cascadia Mono',Consolas,monospace;font-size:.88em;background:var(--code);border:1px solid var(--line);
+  border-radius:6px;padding:1px 6px;color:var(--accent)}
+pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:16px;overflow:auto}
+pre code{background:none;border:0;padding:0;color:var(--fg2)}
+blockquote{margin:0 0 20px;padding:14px 18px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px}
+blockquote p{margin:0 0 6px}blockquote p:last-child{margin:0}
+.callout.note{border-left-color:var(--note)}.callout.tip{border-left-color:var(--tip)}.callout.important{border-left-color:var(--important)}
+.callout.warning{border-left-color:var(--warning)}.callout.caution{border-left-color:var(--caution)}
+.ctag{display:block;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
+.note .ctag{color:var(--note)}.tip .ctag{color:var(--tip)}.important .ctag{color:var(--important)}.warning .ctag{color:var(--warning)}.caution .ctag{color:var(--caution)}
+.table-wrap{overflow-x:auto;margin:16px 0 22px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-numeric:tabular-nums}
+th{background:var(--card);color:var(--fg);text-align:left;font-weight:600;padding:10px 14px;border-bottom:1px solid var(--accent2)}
+td{padding:9px 14px;border-top:1px solid var(--line);vertical-align:top}
+tr:hover td{background:rgba(246,196,143,.05)}
+.fm{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0 0 24px;padding:14px 18px;background:var(--panel);border:1px solid var(--line);border-radius:12px;font-size:14px}
+.fm dt{color:var(--accent);font-weight:600}.fm dd{margin:0;color:var(--fg2);min-width:0;overflow-wrap:anywhere}
+.chip{display:inline-block;margin:0 6px 4px 0;padding:1px 9px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:13px}
+.diagram{margin:20px 0;padding:18px;background:var(--bg);border:1px solid var(--line);border-radius:12px;overflow-x:auto;
+  box-shadow:0 0 0 1px rgba(246,196,143,.05),0 8px 30px rgba(0,0,0,.35)}
+.diagram pre.mermaid{margin:0;border:0;background:none;display:flex;justify-content:center;color:transparent}
+.diagram pre.mermaid[data-processed]{color:inherit}
+.src{margin-top:56px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+@media (max-width:860px){
+  .wrap{grid-template-columns:1fr;gap:16px;padding:20px 16px 60px}
+  aside{position:static;max-height:none;flex-direction:row;flex-wrap:wrap;gap:6px}
+  aside a{border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+  .top{padding:10px 16px}
+  h1{font-size:27px}
+}
+</style>
+</head><body>
+<nav class="top"><span class="brand">TickLine</span><a class="tab up" href="../README.md">↑ TickLine</a><a class="tab" href="OVERVIEW.md">OVERVIEW</a><a class="tab" href="API.md">API</a><a class="tab" href="ARCHITECTURE.md">ARCHITECTURE</a><a class="tab" href="bugs.md">Bugs</a><a class="tab" href="CHARTMANAGER.md">CHARTMANAGER</a><a class="tab" href="DECISIONS.md">DECISIONS</a><a class="tab on" href="glossary.md">Glossary</a><a class="tab" href="KLINECHART_MAPPING.md">KLINECHART MAPPING</a><a class="tab" href="PROGRESS.md">PROGRESS</a><a class="tab dir" href="archive/README.md">archive/ ▸</a><a class="tab dir" href="integrations/quantprime.md">integrations/ ▸</a></nav>
+<div class="wrap">
+<aside><a class="l2" href="#how-bars-reach-a-chart-the-most-confusing-part">How bars reach a chart (the most confusing part)</a><a class="l2" href="#core-objects">Core objects</a><a class="l2" href="#data-feeds-and-bar-building">Data feeds and bar building</a><a class="l2" href="#indicators">Indicators</a><a class="l2" href="#drawings-annotations-and-layouts">Drawings, annotations and layouts</a><a class="l2" href="#time">Time</a><a class="l2" href="#sync-flags-syncconfig">Sync flags (SyncConfig)</a><a class="l2" href="#delivery">Delivery</a><a class="l2" href="#versions-and-ids">Versions and ids</a></aside>
+<main>
+<h1>TickLine — Glossary</h1>
+<p>One name per thing. If a doc uses a name that isn't here, or two names for one thing, fix the doc. Checked against <code>src/</code> on 2026-10-04.</p>
+<hr />
+<h2 id="how-bars-reach-a-chart-the-most-confusing-part"><a class="anchor" href="#how-bars-reach-a-chart-the-most-confusing-part">#</a>How bars reach a chart (the most confusing part)</h2>
+<p>There is one interface, <code>Datafeed</code>, and several things that implement or wrap it. Which path the bars take depends on what you're building.</p>
+<figure class="diagram"><pre class="mermaid">%%{init: {&quot;theme&quot;:&quot;base&quot;,&quot;fontFamily&quot;:&quot;Segoe UI, Inter, system-ui, sans-serif&quot;,&quot;themeVariables&quot;:{&quot;fontFamily&quot;:&quot;Segoe UI, Inter, system-ui, sans-serif&quot;,&quot;fontSize&quot;:&quot;14px&quot;,&quot;dropShadow&quot;:&quot;none&quot;,&quot;primaryColor&quot;:&quot;#F1ECFF&quot;,&quot;primaryBorderColor&quot;:&quot;#7C5CE0&quot;,&quot;primaryTextColor&quot;:&quot;#1E1B2E&quot;,&quot;secondaryColor&quot;:&quot;#E8F2FD&quot;,&quot;secondaryBorderColor&quot;:&quot;#CFCAE3&quot;,&quot;tertiaryColor&quot;:&quot;#FBFAFE&quot;,&quot;tertiaryBorderColor&quot;:&quot;#CFCAE3&quot;,&quot;lineColor&quot;:&quot;#8B85A8&quot;,&quot;clusterBkg&quot;:&quot;#FBFAFE&quot;,&quot;clusterBorder&quot;:&quot;#CFCAE3&quot;,&quot;titleColor&quot;:&quot;#7C5CE0&quot;,&quot;edgeLabelBackground&quot;:&quot;#FFFFFF&quot;,&quot;relationLabelBackground&quot;:&quot;#FFFFFF&quot;,&quot;relationLabelColor&quot;:&quot;#1E1B2E&quot;,&quot;attributeBackgroundColorOdd&quot;:&quot;#FFFFFF&quot;,&quot;attributeBackgroundColorEven&quot;:&quot;#FBFAFE&quot;},&quot;flowchart&quot;:{&quot;curve&quot;:&quot;basis&quot;}}}%%
+flowchart TB
+    classDef core fill:#F1ECFF,stroke:#7C5CE0,stroke-width:1.5px,color:#1E1B2E
+    classDef data fill:#E8F2FD,stroke:#2F7DD1,stroke-width:1.5px,color:#0F2A4A
+    classDef ext  fill:#EEF0F4,stroke:#5B6478,stroke-width:1.5px,color:#1F2533
+
+    subgraph LIVE[&quot;Live app&quot;]
+        direction LR
+        T([&quot;host ticks&quot;]):::ext --&gt; BB[&quot;BarBuilder&lt;br/&gt;inside your adapter&quot;]:::data --&gt; HD[&quot;your Datafeed&quot;]:::data
+    end
+    subgraph GRID[&quot;Multi-chart grid · ChartManager&quot;]
+        direction LR
+        SD[&quot;SharedDatafeed&lt;br/&gt;MultiPeriodAggregator · SessionClock&quot;]:::data
+    end
+    subgraph BT[&quot;Backtest / notebook&quot;]
+        direction LR
+        MEM([&quot;bars in memory&quot;]):::ext --&gt; STF[&quot;StaticDatafeed&quot;]:::data
+        MEM --&gt; RD[&quot;ReplayDatafeed&lt;br/&gt;stops at the cursor&quot;]:::data
+    end
+    CC[&quot;ChartController&quot;]:::core
+    HD --&gt;|&quot;one chart&quot;| CC
+    HD --&gt;|&quot;wrapped&quot;| SD
+    SD --&gt;|&quot;N charts&quot;| CC
+    STF --&gt; CC
+    RD --&gt; CC
+</pre></figure>
+<ul>
+<li><strong>Live, one chart:</strong> your adapter → <code>ChartController</code>. If your source sends ticks, <code>BarBuilder</code> turns them into bars inside the adapter.</li>
+<li><strong>Live, a grid:</strong> <code>ChartManager</code> wraps your adapter in a <code>SharedDatafeed</code>, which subscribes once per symbol at 1m and derives every other timeframe.</li>
+<li><strong>Backtest:</strong> <code>StaticDatafeed</code> serves bars you already have; <code>ReplayDatafeed</code> serves them only up to a moving cursor. <code>BacktestView</code> picks between them.</li>
+</ul>
+<hr />
+<h2 id="core-objects"><a class="anchor" href="#core-objects">#</a>Core objects</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>What it is</th>
+<th>Code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>ChartController</code></strong></td>
+<td>One chart. The object a host drives. Made by <code>createChart(el, options)</code>.</td>
+<td><code>src/ChartController.ts</code></td>
+</tr>
+<tr>
+<td><strong><code>ChartManager</code></strong></td>
+<td>A grid of <code>ChartController</code>s with a shared feed and sync.</td>
+<td><code>src/ChartManager.ts</code></td>
+</tr>
+<tr>
+<td><strong><code>SyncController</code></strong></td>
+<td>Replays crosshair, drawings, clicks and date ranges between charts. <code>ChartManager</code> creates and attaches it; on a bare chart, <code>linkGroup</code>/<code>syncConfig</code> do nothing.</td>
+<td><code>src/SyncController.ts</code></td>
+</tr>
+<tr>
+<td><strong><code>BacktestView</code></strong></td>
+<td>A ready-made viewer: one chart, a Chart|Replay toolbar, trade navigation. The Jupyter widget mounts this.</td>
+<td><code>src/BacktestView.ts</code></td>
+</tr>
+<tr>
+<td><code>react</code> entry</td>
+<td><code>&lt;TickLineChart&gt;</code>, a thin React wrapper around <code>ChartController</code>.</td>
+<td><code>src/react.tsx</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="data-feeds-and-bar-building"><a class="anchor" href="#data-feeds-and-bar-building">#</a>Data feeds and bar building</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>Datafeed</code></strong></td>
+<td>The interface a host implements: <code>getBars(symbol, period, from, to)</code>, <code>subscribe(symbol, period, onBar)</code>, and optional <code>getRange()</code>. Always delivers <strong>bars</strong>.</td>
+</tr>
+<tr>
+<td>Bounded feed</td>
+<td>A <code>Datafeed</code> with <code>getRange()</code>: its data ends somewhere in the past (history, backtest, replay). The chart opens at its end instead of &quot;now&quot; and can page newer bars.</td>
+</tr>
+<tr>
+<td><strong><code>StaticDatafeed</code></strong></td>
+<td>A bounded feed over bars held in memory. <code>barsFromColumns()</code> converts columnar data.</td>
+</tr>
+<tr>
+<td><strong><code>ReplayDatafeed</code></strong></td>
+<td>A bounded feed whose data stops at a cursor you move with <code>play/step/seek</code>. <code>attachReplay()</code> keeps a chart in step.</td>
+</tr>
+<tr>
+<td><strong><code>SharedDatafeed</code></strong></td>
+<td>Wraps a host feed so N charts on one symbol share one upstream subscription. Made by <code>createSharedDatafeed()</code>; <code>ChartManager</code> uses it.</td>
+</tr>
+<tr>
+<td>1m spine</td>
+<td>The rolling buffer of recent 1m bars per symbol inside <code>SharedDatafeed</code>, from which every other timeframe is derived (D-CM5).</td>
+</tr>
+<tr>
+<td><strong><code>BarBuilder</code></strong></td>
+<td>Turns ticks into bars for one period. UTC-floored, or anchored at the session open if given a <code>session</code>.</td>
+</tr>
+<tr>
+<td><strong><code>MultiPeriodAggregator</code></strong></td>
+<td>Turns one 1m stream into bars for many periods, provisional while forming and rebuilt from 1m on close (D-CM2).</td>
+</tr>
+<tr>
+<td><strong><code>SessionClock</code></strong></td>
+<td>Works out which bucket a timestamp falls in, counted from the session open. No session means a UTC floor.</td>
+</tr>
+<tr>
+<td><code>periodToMs</code></td>
+<td><code>&quot;17m&quot;</code> → 1 020 000. Any `&lt;int&gt;&lt;s</td>
+</tr>
+<tr>
+<td><code>MockDatafeed</code>, <code>QuantPrimeDatafeed</code></td>
+<td>Example host adapters in <code>demo/</code>, not part of the library. QuantPrime's: <a href="integrations/quantprime.html">integrations/quantprime.md</a>.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="indicators"><a class="anchor" href="#indicators">#</a>Indicators</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Tier 1 / built-in</strong></td>
+<td>A standard indicator KLineChart computes in the browser (<code>addIndicator(&quot;EMA&quot;)</code>).</td>
+</tr>
+<tr>
+<td><strong>Tier 2 / series</strong></td>
+<td>A host-computed line plotted with <code>plotSeries</code>, delivered by a <strong><code>SeriesSource</code></strong>. For multi-timeframe, strategy-matched or custom indicators. Not built.</td>
+</tr>
+<tr>
+<td><code>SeriesSpec</code></td>
+<td>What to compute: symbol, indicator, params and the indicator's own timeframe.</td>
+</tr>
+<tr>
+<td>Confirmed / provisional</td>
+<td>A series point from a closed bar vs one from a bar still forming. Backtests use confirmed only.</td>
+</tr>
+<tr>
+<td>Forward-filled</td>
+<td>A higher-timeframe series repeats its last closed value on every base bar, so a 15m EMA on a 1m chart is a staircase.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="drawings-annotations-and-layouts"><a class="anchor" href="#drawings-annotations-and-layouts">#</a>Drawings, annotations and layouts</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Drawing</strong></td>
+<td>Something the user draws (trend line, fib…). Editable, emits <code>drawingCreated/Modified/Removed</code>, saved by <code>serialize()</code>.</td>
+</tr>
+<tr>
+<td><strong>Trade annotation</strong></td>
+<td>A marker, position box or level line set by code (<code>setMarkers</code>, <code>setPositions</code>, <code>setLevels</code>). Not editable, not saved, survives <code>clearDrawings()</code>.</td>
+</tr>
+<tr>
+<td>Overlay</td>
+<td>KLineChart's word for anything drawn on top of candles; both drawings and annotations are overlays.</td>
+</tr>
+<tr>
+<td><code>TradeLayer</code></td>
+<td>Draws each annotation only while its bar is loaded.</td>
+</tr>
+<tr>
+<td><code>tlMarker</code>, <code>tlPosition</code>, <code>tlLevel</code>, <code>rect</code></td>
+<td>TickLine's custom overlays (<code>src/overlays.ts</code>).</td>
+</tr>
+<tr>
+<td>Linked cursor</td>
+<td>The dashed crosshair TickLine draws on other charts during sync (<code>setCrosshair</code>).</td>
+</tr>
+<tr>
+<td><code>LayoutSnapshot</code></td>
+<td>What <code>serialize()</code> returns: drawings, panes, series specs and the visible range. Never series data.</td>
+</tr>
+<tr>
+<td><code>GridSnapshot</code></td>
+<td><code>ChartManager.serializeLayout()</code>: symbol, period and <code>LayoutSnapshot</code> per cell.</td>
+</tr>
+<tr>
+<td>Pane</td>
+<td>A horizontal region of a chart. <code>&quot;main&quot;</code> holds candles; sub-panes hold RSI, MACD, volume.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="time"><a class="anchor" href="#time">#</a>Time</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Bar.ts</code></td>
+<td>Bar open time in <strong>UTC epoch ms</strong>. Never shifted.</td>
+</tr>
+<tr>
+<td>Display timezone</td>
+<td>How times are <em>shown</em> (<code>timezone</code> option, <code>setTimezone</code>). Default UTC.</td>
+</tr>
+<tr>
+<td><strong><code>SessionSpec</code></strong></td>
+<td>Trading hours: <code>{ tz, days, sessions: [{start, end}] }</code>, e.g. NSE 09:15–15:30 IST. Absent means 24h.</td>
+</tr>
+<tr>
+<td>Session-anchored</td>
+<td>Buckets counted from the session open, so NSE 1h bars start at 09:15, 10:15…</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="sync-flags-syncconfig"><a class="anchor" href="#sync-flags-syncconfig">#</a>Sync flags (<code>SyncConfig</code>)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Scope</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>symbol</code> / <code>interval</code></td>
+<td>whole grid</td>
+<td>Change one chart's symbol or period, change all. Off by default.</td>
+</tr>
+<tr>
+<td><code>crosshair</code> / <code>drawings</code> / <code>indicators</code></td>
+<td>same-symbol charts</td>
+<td>Linked cursor; replicated drawings; replicated indicator definitions.</td>
+</tr>
+<tr>
+<td><code>time</code></td>
+<td>whole grid</td>
+<td>Click a bar and the other charts scroll to that time.</td>
+</tr>
+<tr>
+<td><code>dateRange</code></td>
+<td>whole grid</td>
+<td>Every chart shows the same time window.</td>
+</tr>
+<tr>
+<td>Echo suppression</td>
+<td>—</td>
+<td>A chart receiving a synced change doesn't send it back out.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="delivery"><a class="anchor" href="#delivery">#</a>Delivery</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>npm build</td>
+<td><code>dist/</code>: ESM + CJS + types. KLineChart is a peer dependency.</td>
+</tr>
+<tr>
+<td>Standalone bundle</td>
+<td><code>dist/standalone/tickline.global.js</code>: one script tag, KLineChart included, global <code>TickLine</code>.</td>
+</tr>
+<tr>
+<td><strong><code>tickline-widget</code></strong></td>
+<td>The Python package in <code>python/</code>: <code>TickLineChart</code> for Jupyter, built on anywidget.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="versions-and-ids"><a class="anchor" href="#versions-and-ids">#</a>Versions and ids</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>v1</strong> (TickLine)</td>
+<td>Today's core: single chart, built-in indicators and tools, grid, backtest toolkit.</td>
+</tr>
+<tr>
+<td><strong>v1.5</strong> (TickLine)</td>
+<td>The ~60 custom drawing tools, <code>screenshot</code>, <code>setPrecision</code>. <strong>Not the same as QuantPrime's v1.5</strong> (live trading). Renaming is open: Q-T2.</td>
+</tr>
+<tr>
+<td>D-T, R-T, D-CM, Q-T</td>
+<td>Decision families: what TickLine is, API questions, the grid, open questions. All in <a href="DECISIONS.html">DECISIONS.md</a>.</td>
+</tr>
+<tr>
+<td>🔲</td>
+<td>In scope but not built; calling it emits a <code>series</code> error.</td>
+</tr>
+</tbody>
+</table></div>
+
+<p class="src">Generated from <code>TickLine/kb/glossary.md</code> by <code>md2html.py</code> (skill <code>docs-diagrams:md-to-html</code>). Edit the Markdown and re-run; don't edit this file.</p>
+</main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script>
+/* Each doc carries its house theme as a %%{init: ...}%% header; hand the first one to initialize(). */
+if (window.mermaid) {
+  let cfg = {};
+  const first = document.querySelector("pre.mermaid");
+  const m = first && first.textContent.match(/%%\{\s*init:\s*([\s\S]*?)\}%%/);
+  if (m) { try { cfg = JSON.parse(m[1]); } catch (e) { console.warn("mermaid init header not JSON", e); } }
+  mermaid.initialize(Object.assign({}, cfg, { startOnLoad: true, securityLevel: "strict" }));
+}
+</script>
+</body></html>

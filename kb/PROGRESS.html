@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TickLine — Build Progress</title>
+<style>
+:root{--bg:#120d0a;--panel:#1b140f;--card:#2a1f17;--line:#4a392b;--accent:#f6c48f;--accent2:#e0a96d;
+  --fg:#ffffff;--fg2:#f1e6da;--muted:#c9b8a6;--code:#211812;--link:#7dd3fc;
+  --note:#7dd3fc;--tip:#4ade80;--important:#c084fc;--warning:#fbbf24;--caution:#f87171;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--fg2);
+  font-family:'Segoe UI Variable Text','Segoe UI Variable Display','Segoe UI','Aptos','Plus Jakarta Sans','Inter','Outfit',system-ui,-apple-system,sans-serif;
+  font-size:16px;line-height:1.65}
+.top{position:sticky;top:0;z-index:5;display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:12px 24px;
+  background:rgba(18,13,10,.9);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.brand{font-weight:700;color:var(--accent);letter-spacing:.06em;text-transform:uppercase;font-size:12px;margin-right:12px}
+.tab{color:var(--fg2);text-decoration:none;padding:6px 14px;border:1px solid var(--line);border-radius:999px;font-size:14px;transition:all .15s}
+.tab:hover{border-color:var(--accent);color:var(--fg)}
+.tab.on{background:var(--card);border-color:var(--accent);color:var(--fg);font-weight:600}
+.tab.ext,.tab.dir{border-style:dashed}
+.tab.up{color:var(--muted)}
+.wrap{display:grid;grid-template-columns:250px minmax(0,1fr);gap:40px;max-width:1300px;margin:0 auto;padding:32px 24px 80px}
+aside{position:sticky;top:80px;align-self:start;display:flex;flex-direction:column;gap:2px;max-height:calc(100vh - 100px);overflow:auto}
+aside a{color:var(--muted);text-decoration:none;font-size:13.5px;padding:6px 10px;border-left:2px solid var(--line);line-height:1.35}
+aside a.l3{padding-left:22px;font-size:13px}
+aside a:hover,aside a.on{color:var(--fg);border-left-color:var(--accent)}
+.side-h{margin:18px 0 4px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+main{min-width:0}
+h1{font-family:'Segoe UI Variable Display','Segoe UI',system-ui,sans-serif;color:var(--fg);font-size:34px;line-height:1.2;margin:0 0 18px;letter-spacing:-.01em;text-wrap:balance}
+h2{color:var(--fg);font-size:23px;margin:44px 0 14px;padding-top:18px;border-top:1px solid var(--line);position:relative;text-wrap:balance}
+h3{color:var(--accent);font-size:18px;margin:28px 0 10px;position:relative}
+h4{color:var(--fg);font-size:16px;margin:22px 0 8px}
+.anchor{position:absolute;left:-22px;color:var(--line);text-decoration:none;opacity:0;transition:opacity .15s}
+h2:hover .anchor,h3:hover .anchor{opacity:1}
+a{color:var(--link)}
+p,li{color:var(--fg2)}
+strong{color:var(--fg)}
+img{max-width:100%;border-radius:8px}
+hr{border:0;border-top:1px solid var(--line);margin:32px 0}
+code{font-family:'Cascadia Code','Cascadia Mono',Consolas,monospace;font-size:.88em;background:var(--code);border:1px solid var(--line);
+  border-radius:6px;padding:1px 6px;color:var(--accent)}
+pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:16px;overflow:auto}
+pre code{background:none;border:0;padding:0;color:var(--fg2)}
+blockquote{margin:0 0 20px;padding:14px 18px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px}
+blockquote p{margin:0 0 6px}blockquote p:last-child{margin:0}
+.callout.note{border-left-color:var(--note)}.callout.tip{border-left-color:var(--tip)}.callout.important{border-left-color:var(--important)}
+.callout.warning{border-left-color:var(--warning)}.callout.caution{border-left-color:var(--caution)}
+.ctag{display:block;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
+.note .ctag{color:var(--note)}.tip .ctag{color:var(--tip)}.important .ctag{color:var(--important)}.warning .ctag{color:var(--warning)}.caution .ctag{color:var(--caution)}
+.table-wrap{overflow-x:auto;margin:16px 0 22px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-numeric:tabular-nums}
+th{background:var(--card);color:var(--fg);text-align:left;font-weight:600;padding:10px 14px;border-bottom:1px solid var(--accent2)}
+td{padding:9px 14px;border-top:1px solid var(--line);vertical-align:top}
+tr:hover td{background:rgba(246,196,143,.05)}
+.fm{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0 0 24px;padding:14px 18px;background:var(--panel);border:1px solid var(--line);border-radius:12px;font-size:14px}
+.fm dt{color:var(--accent);font-weight:600}.fm dd{margin:0;color:var(--fg2);min-width:0;overflow-wrap:anywhere}
+.chip{display:inline-block;margin:0 6px 4px 0;padding:1px 9px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:13px}
+.diagram{margin:20px 0;padding:18px;background:var(--bg);border:1px solid var(--line);border-radius:12px;overflow-x:auto;
+  box-shadow:0 0 0 1px rgba(246,196,143,.05),0 8px 30px rgba(0,0,0,.35)}
+.diagram pre.mermaid{margin:0;border:0;background:none;display:flex;justify-content:center;color:transparent}
+.diagram pre.mermaid[data-processed]{color:inherit}
+.src{margin-top:56px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+@media (max-width:860px){
+  .wrap{grid-template-columns:1fr;gap:16px;padding:20px 16px 60px}
+  aside{position:static;max-height:none;flex-direction:row;flex-wrap:wrap;gap:6px}
+  aside a{border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+  .top{padding:10px 16px}
+  h1{font-size:27px}
+}
+</style>
+</head><body>
+<nav class="top"><span class="brand">TickLine</span><a class="tab up" href="../README.md">↑ TickLine</a><a class="tab" href="OVERVIEW.md">OVERVIEW</a><a class="tab" href="API.md">API</a><a class="tab" href="ARCHITECTURE.md">ARCHITECTURE</a><a class="tab" href="bugs.md">Bugs</a><a class="tab" href="CHARTMANAGER.md">CHARTMANAGER</a><a class="tab" href="DECISIONS.md">DECISIONS</a><a class="tab" href="glossary.md">Glossary</a><a class="tab" href="KLINECHART_MAPPING.md">KLINECHART MAPPING</a><a class="tab on" href="PROGRESS.md">PROGRESS</a><a class="tab dir" href="archive/README.md">archive/ ▸</a><a class="tab dir" href="integrations/quantprime.md">integrations/ ▸</a></nav>
+<div class="wrap">
+<aside><a class="l2" href="#how-to-resume-commands">How to resume (commands)</a><a class="l2" href="#layout">Layout</a><a class="l2" href="#done">✅ Done</a><a class="l3" href="#backtest-poc-quot-must-have-quot-list">Backtest POC — &quot;must-have&quot; list</a><a class="l2" href="#left-to-do">🔲 Left to do</a><a class="l3" href="#next">Next</a><a class="l3" href="#nice-to-have-for-the-poc">Nice-to-have for the POC</a><a class="l3" href="#deferred">Deferred</a></aside>
+<main>
+<h1>TickLine — Build Progress</h1>
+<p>What's done, what's left, and how to run it, so the next session can resume without re-discovery. <strong>Last updated: 2026-10-04.</strong></p>
+<p>New here? Read <a href="OVERVIEW.html">OVERVIEW.md</a> first. Before changing code, also read <a href="ARCHITECTURE.html">ARCHITECTURE.md</a>, <a href="DECISIONS.html">DECISIONS.md</a> and the <strong>v9 engine facts</strong> in <a href="KLINECHART_MAPPING.html#v9-engine-facts-dont-re-discover">KLINECHART_MAPPING.md</a>.</p>
+<h2 id="how-to-resume-commands"><a class="anchor" href="#how-to-resume-commands">#</a>How to resume (commands)</h2>
+<pre><code class="language-bash">cd TickLine
+npm run typecheck   # must stay clean (covers src/ + widget/)
+npm test            # 101 tests (vitest + jsdom, klinecharts mocked)
+npm run build       # dist/ (npm lib) + dist/standalone/ (IIFE) + python/tickline_widget/static/widget.js
+
+# demos (use ../src live via a vite alias)
+cd demo &amp;&amp; npm install
+npm run demo            # single chart, needs the QuantPrime backend on :8000
+npm run demo:mock       # single chart, no backend
+npm run demo:grid       # multi-chart grid (ChartManager)
+npm run demo:backtest   # BacktestView: trades, positions, PDH/PDL, bar replay
+
+# Jupyter widget
+uv pip install -e &quot;./python[dev]&quot; &amp;&amp; python -m pytest python/tests   # 7 tests
+</code></pre>
+<h2 id="layout"><a class="anchor" href="#layout">#</a>Layout</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Path</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>src/</code></td>
+<td>The library (TypeScript). Public entry <code>src/index.ts</code></td>
+</tr>
+<tr>
+<td><code>widget/anywidget.ts</code></td>
+<td>Jupyter front-end, bundled with klinecharts into <code>python/tickline_widget/static/widget.js</code></td>
+</tr>
+<tr>
+<td><code>python/</code></td>
+<td><code>tickline-widget</code> Python package (anywidget): <code>TickLineChart</code>, <code>prev_day_levels</code>, <code>trades_to_annotations</code></td>
+</tr>
+<tr>
+<td><code>demo/</code></td>
+<td>Vite demos: <code>index.html</code> (single), <code>grid.html</code> (ChartManager), <code>backtest.html</code> (BacktestView)</td>
+</tr>
+<tr>
+<td><code>kb/</code></td>
+<td>Design docs. Map in <a href="../README.html#docs">../README.md</a></td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="done"><a class="anchor" href="#done">#</a>✅ Done</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>When</th>
+<th>Track</th>
+<th>What landed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Jul 4</td>
+<td><strong>ChartController foundations</strong></td>
+<td>Panes and the <code>&quot;main&quot;</code> pane, events, overlay registry, loading/error overlay, <code>setSymbol</code>/<code>setPeriod</code>, automatic scroll-back backfill, <code>autoResize</code>, pane lifecycle, <code>zoomTo</code>, precision.</td>
+</tr>
+<tr>
+<td>Jul 4–5</td>
+<td><strong>Demo, tests, docs</strong></td>
+<td>Vite demo with <code>QuantPrimeDatafeed</code> and <code>MockDatafeed</code>; drawing events, silent <code>restore()</code>, debounced auto-save; custom <code>rect</code> overlay; native <code>priceLine</code>.</td>
+</tr>
+<tr>
+<td>Jul 12</td>
+<td><strong>Multi-chart grid</strong> (<a href="CHARTMANAGER.html">CHARTMANAGER.md</a> §8)</td>
+<td><code>SessionClock</code> (any minute period, session-anchored), <code>MultiPeriodAggregator</code>, <code>SyncController</code> (7 sync flags, echo suppression, linked cursor), <code>SharedDatafeed</code>, <code>ChartManager</code>. Grid demo with 12 layout presets and a sync panel.</td>
+</tr>
+<tr>
+<td>Oct 4</td>
+<td><strong>Backtest POC</strong></td>
+<td>See the table below.</td>
+</tr>
+<tr>
+<td>Oct 4</td>
+<td><strong>Bug audit</strong></td>
+<td>BUG-01–09 fixed with regression tests (<a href="bugs.html">bugs.md</a>).</td>
+</tr>
+<tr>
+<td>Oct 5</td>
+<td><strong>Tier-2 series</strong></td>
+<td><code>plotSeries</code> / <code>updateSeries</code> / <code>removeSeries</code> / <code>listSeries</code> / <code>movePaneSeries</code>, spec'd series in <code>serialize</code>/<code>restore</code> and re-requested on reload/backfill (<code>src/series.ts</code>). 11 tests.</td>
+</tr>
+<tr>
+<td>Oct 5</td>
+<td><strong><code>timeCursor</code> sync</strong></td>
+<td>A time-only linked cursor on charts of other symbols (amends D-CM4). 3 tests.</td>
+</tr>
+<tr>
+<td>Oct 5</td>
+<td><strong>BUG-10</strong></td>
+<td>A chart disposed mid-load left a &quot;Loading…&quot; overlay on its element. Demo mock data is now one consistent price path per symbol.</td>
+</tr>
+<tr>
+<td>Oct 7</td>
+<td><strong>TradingView keyboard shortcuts</strong></td>
+<td><code>shortcuts.ts</code> (<code>attachShortcuts</code>, <code>TRADINGVIEW_SHORTCUTS</code>, interval typing <code>15</code> / <code>1h</code> / <code>30s</code> with <code>onInterval</code> / <code>intervals</code>) + <code>ui/GoToDate.ts</code>; new <code>ChartController</code> actions (<code>scrollBars</code>, <code>zoom</code>, <code>resetView</code>, price scale, hide all / selected / cancel / nudge drawing, <code>snapshot</code>). <a href="API.html#72-keyboard-shortcuts-tradingview-keymap">API §7.2</a>. Tested in <code>shortcuts.test.ts</code> and in QuantPrime's Results grid (headless Chromium).</td>
+</tr>
+<tr>
+<td>Oct 4</td>
+<td><strong>KB cleanup</strong></td>
+<td>Docs checked against the code; decisions merged into <a href="DECISIONS.html">DECISIONS.md</a>; QuantPrime details moved to <a href="integrations/quantprime.html">integrations/quantprime.md</a>; old research archived.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="backtest-poc-quot-must-have-quot-list"><a class="anchor" href="#backtest-poc-quot-must-have-quot-list">#</a>Backtest POC — &quot;must-have&quot; list</h3>
+<p>Goal: show a Python (backtesting.py) backtest on TickLine inside a notebook, TradingView style, with replay.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Item</th>
+<th>Where</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong><code>setMarkers</code></strong></td>
+<td><code>overlays.ts</code> (<code>tlMarker</code>), <code>tradeLayer.ts</code></td>
+<td>arrowUp/arrowDown/circle/square + text, anchored at bar high/low/close or an explicit <code>price</code>.</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>Position boxes</strong> <code>setPositions</code></td>
+<td><code>tlPosition</code></td>
+<td>TP zone, SL zone, entry line, header label, dashed entry→exit line, R-multiple chip. Open trades grow bar by bar.</td>
+</tr>
+<tr>
+<td>2b</td>
+<td><strong>Levels</strong> <code>setLevels</code></td>
+<td><code>tlLevel</code></td>
+<td>PDH/PDL-style spans with labels.</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>Standalone bundle</strong></td>
+<td><code>tsup.config.ts</code></td>
+<td><code>dist/standalone/tickline.global.js</code> (IIFE, global <code>TickLine</code>, klinecharts inlined, ~240 KB).</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>Jupyter widget</strong></td>
+<td><code>widget/</code>, <code>python/</code></td>
+<td>anywidget. Bars cross as packed float64 bytes. Reads backtesting.py's <code>_trades</code> directly.</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>Bar replay</strong></td>
+<td><code>ReplayDatafeed.ts</code>, <code>BacktestView.ts</code></td>
+<td>play/pause/step/seek/speed (1–300 bars/s), scrubber, shortcuts. Annotations appear as the replay reaches them.</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>Chunked loading</strong></td>
+<td><code>StaticDatafeed.ts</code>, <code>Datafeed.getRange?</code></td>
+<td>Bounded feeds open at their end and page older <strong>and</strong> newer bars. <code>jumpTo(ts)</code> centres a window anywhere in history.</td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong>Themes</strong></td>
+<td><code>theme.ts</code></td>
+<td>Full dark/light palettes + container background; <code>setTheme()</code> at runtime.</td>
+</tr>
+<tr>
+<td>+</td>
+<td><strong><code>BacktestView</code></strong></td>
+<td><code>BacktestView.ts</code></td>
+<td>Shared viewer (Chart|Replay, transport, ◀ trade ▶). Used by the backtest demo and the widget.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Verified with headless Edge screenshots: a static chart with a centred trade (dark and light), replay mid-trade, the real <code>widget.js</code> driven by a fake anywidget model, and the Vite backtest demo.</p>
+<hr />
+<h2 id="left-to-do"><a class="anchor" href="#left-to-do">#</a>🔲 Left to do</h2>
+<h3 id="next"><a class="anchor" href="#next">#</a>Next</h3>
+<ul>
+<li>The QuantPrime side of the backtest POC (notebook, BrokerSimulator cross-check): <a href="integrations/quantprime.html#the-backtest-poc">integrations/quantprime.md</a>.</li>
+</ul>
+<h3 id="nice-to-have-for-the-poc"><a class="anchor" href="#nice-to-have-for-the-poc">#</a>Nice-to-have for the POC</h3>
+<ul>
+<li>Date-range sync: force-align charts on load and when the flag is switched on.</li>
+<li>Widget → Python feedback (replay cursor and clicked trade as synced traits).</li>
+<li>Marker/label de-cluttering when trades sit on adjacent bars.</li>
+</ul>
+<h3 id="deferred"><a class="anchor" href="#deferred">#</a>Deferred</h3>
+<ul>
+<li><s>Tier-2 series</s> built 2026-10-05 (see the Done table). (~1.5–2 days)</li>
+<li><strong>Known limitations</strong> (documented in API.md):
+<ul>
+<li><code>prependData</code> drops older bars, because v9 <code>updateData</code> only appends or replaces the last bar. Normal backfill is unaffected.</li>
+<li><code>draw(style)</code> and <code>priceLine</code> <code>label</code>/<code>dash</code> are recorded but not applied.</li>
+<li>A single chart ignores <code>ChartOptions.session</code>.</li>
+<li>The grid demo's relayout loses drawings and indicators.</li>
+</ul>
+</li>
+<li>React wrapper: reactive props, StrictMode double-mount.</li>
+<li>Grid: whole-grid persistence UI, splitters, maximize, per-instrument session calendars.</li>
+</ul>
+
+<p class="src">Generated from <code>TickLine/kb/PROGRESS.md</code> by <code>md2html.py</code> (skill <code>docs-diagrams:md-to-html</code>). Edit the Markdown and re-run; don't edit this file.</p>
+</main>
+</div>
+
+</body></html>

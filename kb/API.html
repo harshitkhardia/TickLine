@@ -1,0 +1,1358 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TickLine — API Reference &amp; Usage Guide</title>
+<style>
+:root{--bg:#120d0a;--panel:#1b140f;--card:#2a1f17;--line:#4a392b;--accent:#f6c48f;--accent2:#e0a96d;
+  --fg:#ffffff;--fg2:#f1e6da;--muted:#c9b8a6;--code:#211812;--link:#7dd3fc;
+  --note:#7dd3fc;--tip:#4ade80;--important:#c084fc;--warning:#fbbf24;--caution:#f87171;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--fg2);
+  font-family:'Segoe UI Variable Text','Segoe UI Variable Display','Segoe UI','Aptos','Plus Jakarta Sans','Inter','Outfit',system-ui,-apple-system,sans-serif;
+  font-size:16px;line-height:1.65}
+.top{position:sticky;top:0;z-index:5;display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:12px 24px;
+  background:rgba(18,13,10,.9);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.brand{font-weight:700;color:var(--accent);letter-spacing:.06em;text-transform:uppercase;font-size:12px;margin-right:12px}
+.tab{color:var(--fg2);text-decoration:none;padding:6px 14px;border:1px solid var(--line);border-radius:999px;font-size:14px;transition:all .15s}
+.tab:hover{border-color:var(--accent);color:var(--fg)}
+.tab.on{background:var(--card);border-color:var(--accent);color:var(--fg);font-weight:600}
+.tab.ext,.tab.dir{border-style:dashed}
+.tab.up{color:var(--muted)}
+.wrap{display:grid;grid-template-columns:250px minmax(0,1fr);gap:40px;max-width:1300px;margin:0 auto;padding:32px 24px 80px}
+aside{position:sticky;top:80px;align-self:start;display:flex;flex-direction:column;gap:2px;max-height:calc(100vh - 100px);overflow:auto}
+aside a{color:var(--muted);text-decoration:none;font-size:13.5px;padding:6px 10px;border-left:2px solid var(--line);line-height:1.35}
+aside a.l3{padding-left:22px;font-size:13px}
+aside a:hover,aside a.on{color:var(--fg);border-left-color:var(--accent)}
+.side-h{margin:18px 0 4px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+main{min-width:0}
+h1{font-family:'Segoe UI Variable Display','Segoe UI',system-ui,sans-serif;color:var(--fg);font-size:34px;line-height:1.2;margin:0 0 18px;letter-spacing:-.01em;text-wrap:balance}
+h2{color:var(--fg);font-size:23px;margin:44px 0 14px;padding-top:18px;border-top:1px solid var(--line);position:relative;text-wrap:balance}
+h3{color:var(--accent);font-size:18px;margin:28px 0 10px;position:relative}
+h4{color:var(--fg);font-size:16px;margin:22px 0 8px}
+.anchor{position:absolute;left:-22px;color:var(--line);text-decoration:none;opacity:0;transition:opacity .15s}
+h2:hover .anchor,h3:hover .anchor{opacity:1}
+a{color:var(--link)}
+p,li{color:var(--fg2)}
+strong{color:var(--fg)}
+img{max-width:100%;border-radius:8px}
+hr{border:0;border-top:1px solid var(--line);margin:32px 0}
+code{font-family:'Cascadia Code','Cascadia Mono',Consolas,monospace;font-size:.88em;background:var(--code);border:1px solid var(--line);
+  border-radius:6px;padding:1px 6px;color:var(--accent)}
+pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:16px;overflow:auto}
+pre code{background:none;border:0;padding:0;color:var(--fg2)}
+blockquote{margin:0 0 20px;padding:14px 18px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px}
+blockquote p{margin:0 0 6px}blockquote p:last-child{margin:0}
+.callout.note{border-left-color:var(--note)}.callout.tip{border-left-color:var(--tip)}.callout.important{border-left-color:var(--important)}
+.callout.warning{border-left-color:var(--warning)}.callout.caution{border-left-color:var(--caution)}
+.ctag{display:block;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
+.note .ctag{color:var(--note)}.tip .ctag{color:var(--tip)}.important .ctag{color:var(--important)}.warning .ctag{color:var(--warning)}.caution .ctag{color:var(--caution)}
+.table-wrap{overflow-x:auto;margin:16px 0 22px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-numeric:tabular-nums}
+th{background:var(--card);color:var(--fg);text-align:left;font-weight:600;padding:10px 14px;border-bottom:1px solid var(--accent2)}
+td{padding:9px 14px;border-top:1px solid var(--line);vertical-align:top}
+tr:hover td{background:rgba(246,196,143,.05)}
+.fm{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0 0 24px;padding:14px 18px;background:var(--panel);border:1px solid var(--line);border-radius:12px;font-size:14px}
+.fm dt{color:var(--accent);font-weight:600}.fm dd{margin:0;color:var(--fg2);min-width:0;overflow-wrap:anywhere}
+.chip{display:inline-block;margin:0 6px 4px 0;padding:1px 9px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:13px}
+.diagram{margin:20px 0;padding:18px;background:var(--bg);border:1px solid var(--line);border-radius:12px;overflow-x:auto;
+  box-shadow:0 0 0 1px rgba(246,196,143,.05),0 8px 30px rgba(0,0,0,.35)}
+.diagram pre.mermaid{margin:0;border:0;background:none;display:flex;justify-content:center;color:transparent}
+.diagram pre.mermaid[data-processed]{color:inherit}
+.src{margin-top:56px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+@media (max-width:860px){
+  .wrap{grid-template-columns:1fr;gap:16px;padding:20px 16px 60px}
+  aside{position:static;max-height:none;flex-direction:row;flex-wrap:wrap;gap:6px}
+  aside a{border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+  .top{padding:10px 16px}
+  h1{font-size:27px}
+}
+</style>
+</head><body>
+<nav class="top"><span class="brand">TickLine</span><a class="tab up" href="../README.md">↑ TickLine</a><a class="tab" href="OVERVIEW.md">OVERVIEW</a><a class="tab on" href="API.md">API</a><a class="tab" href="ARCHITECTURE.md">ARCHITECTURE</a><a class="tab" href="bugs.md">Bugs</a><a class="tab" href="CHARTMANAGER.md">CHARTMANAGER</a><a class="tab" href="DECISIONS.md">DECISIONS</a><a class="tab" href="glossary.md">Glossary</a><a class="tab" href="KLINECHART_MAPPING.md">KLINECHART MAPPING</a><a class="tab" href="PROGRESS.md">PROGRESS</a><a class="tab dir" href="archive/README.md">archive/ ▸</a><a class="tab dir" href="integrations/quantprime.md">integrations/ ▸</a></nav>
+<div class="wrap">
+<aside><a class="l2" href="#1-install-amp-quick-start">1. Install &amp; quick start</a><a class="l2" href="#2-concepts-in-one-minute">2. Concepts in one minute</a><a class="l2" href="#3-the-three-adapters">3. The three adapters</a><a class="l3" href="#3-1-datafeed-bars-required">3.1 Datafeed — bars (required)</a><a class="l3" href="#3-2-seriessource-custom-mtf-indicators-optional-tier-2">3.2 SeriesSource — custom/MTF indicators (optional, Tier 2)</a><a class="l3" href="#3-3-storage-persistence-optional">3.3 Storage — persistence (optional)</a><a class="l3" href="#3-4-studyprovider-indicators-that-declare-their-own-settings">3.4 StudyProvider — indicators that declare their own settings (optional)</a><a class="l2" href="#4-chartcontroller-api">4. ChartController API</a><a class="l3" href="#4-1-lifecycle">4.1 Lifecycle</a><a class="l3" href="#4-2-data">4.2 Data</a><a class="l3" href="#4-3-panes">4.3 Panes</a><a class="l3" href="#4-4-indicators-amp-series">4.4 Indicators &amp; series</a><a class="l3" href="#4-5-drawings">4.5 Drawings</a><a class="l3" href="#4-6-trade-primitives-wrapper-over-the-overlay-engine">4.6 Trade primitives (wrapper over the overlay engine)</a><a class="l3" href="#4-7-view-amp-sync">4.7 View &amp; sync</a><a class="l3" href="#4-8-groups-multi-chart-sync">4.8 Groups (multi-chart sync)</a><a class="l3" href="#4-9-accessors">4.9 Accessors</a><a class="l3" href="#4-11-objects-settings-amp-values-legend-object-tree-data-win">4.11 Objects, settings &amp; values (legend / object tree / Data window)</a><a class="l3" href="#4-12-studies">4.12 Studies</a><a class="l3" href="#4-10-events">4.10 Events</a><a class="l2" href="#5-types">5. Types</a><a class="l2" href="#6-guides">6. Guides</a><a class="l3" href="#6-1-an-indicator-on-the-main-pane-ema-overlay">6.1 An indicator on the main pane (EMA overlay)</a><a class="l3" href="#6-2-a-sub-pane-indicator-rsi">6.2 A sub-pane indicator (RSI)</a><a class="l3" href="#6-3-multi-timeframe-indicator-15m-ema-on-a-1m-chart-tier-2">6.3 Multi-timeframe indicator (15m EMA on a 1m chart) — Tier 2</a><a class="l3" href="#6-4-drawing-tools-persistence">6.4 Drawing tools + persistence</a><a class="l3" href="#6-5-trade-lines-amp-signal-markers">6.5 Trade lines &amp; signal markers</a><a class="l3" href="#6-6-backtest-viewer-amp-bar-replay">6.6 Backtest viewer &amp; bar replay</a><a class="l3" href="#6-7-jupyter-python">6.7 Jupyter (Python)</a><a class="l2" href="#7-multi-chart-layouts-amp-sync-chartmanager">7. Multi-chart layouts &amp; sync (ChartManager)</a><a class="l3" href="#7-1-built-in-ui-legend-settings-dialog-object-tree-data-wind">7.1 Built-in UI (legend, settings dialog, Object tree, Data window)</a><a class="l3" href="#7-2-keyboard-shortcuts-tradingview-keymap">7.2 Keyboard shortcuts (TradingView keymap)</a><a class="l2" href="#8-notes-amp-helpers">8. Notes &amp; helpers</a><a class="l3" href="#8-1-live-vs-manual-updates">8.1 Live vs manual updates</a><a class="l3" href="#8-2-series-desync-is-handled-for-you-tier-2">8.2 Series desync is handled for you (Tier 2)</a><a class="l3" href="#8-3-errors">8.3 Errors</a><a class="l3" href="#8-4-serialize-scope">8.4 serialize() scope</a><a class="l3" href="#8-5-barbuilder-tick-bar">8.5 BarBuilder (tick → bar)</a><a class="l3" href="#8-6-time-amp-aggregation-helpers">8.6 Time &amp; aggregation helpers</a><a class="l2" href="#9-compatibility">9. Compatibility</a><a class="l3" href="#context-menus-ui-contextmenu-ts">Context menus (ui/ContextMenu.ts)</a></aside>
+<main>
+<h1>TickLine — API Reference &amp; Usage Guide</h1>
+<p>A standalone, framework-neutral charting library on <strong>KLineChart v9</strong>. You give it data through
+<strong>adapters</strong> and drive it through a <strong><code>ChartController</code></strong>. This doc is the consumer-facing reference:
+every public method, its types, and copy-paste examples.</p>
+<blockquote>
+<p>Design rationale is in <a href="ARCHITECTURE.html">ARCHITECTURE.md</a> and the decisions in <a href="DECISIONS.html">DECISIONS.md</a>.
+Methods marked <strong><code>(v1.5)</code></strong> are on the roadmap and do not exist yet. Methods marked <strong><code>🔲 not yet implemented</code></strong> exist on the class, but calling one emits a <code>series</code> error (<code>retryable: false</code>) and does
+nothing (none today). Everything else is built and tested.
+Status: <a href="PROGRESS.html">PROGRESS.md</a>.</p>
+</blockquote>
+<hr />
+<h2 id="1-install-amp-quick-start"><a class="anchor" href="#1-install-amp-quick-start">#</a>1. Install &amp; quick start</h2>
+<pre><code class="language-bash">npm install tickline klinecharts@9.8.12
+</code></pre>
+<p>The <strong>core is framework-neutral</strong> (works with vanilla JS, React, Vue, Svelte). A thin React wrapper
+ships as <code>tickline/react</code>.</p>
+<pre><code class="language-ts">import { createChart } from &quot;tickline&quot;;
+
+const chart = createChart(document.getElementById(&quot;chart&quot;)!, {
+  theme: &quot;dark&quot;,
+  timezone: &quot;Asia/Kolkata&quot;,
+  datafeed: myDatafeed,        // required — see §3
+  series: mySeriesSource,      // optional — Tier-2 indicators (re-requested on reload / scroll-back / restore)
+  storage: myStorage,          // optional — handed back via chart.options; you call serialize()/save
+  autoResize: true,            // optional — ResizeObserver on the container
+});
+
+await chart.setSymbol(&quot;NIFTY&quot;);
+await chart.setPeriod(&quot;5m&quot;);   // triggers datafeed.getBars(...) + subscribe(...)
+</code></pre>
+<p>That's a live candlestick chart. Everything below adds indicators, drawings, trade lines, and
+multi-chart sync on top.</p>
+<hr />
+<h2 id="2-concepts-in-one-minute"><a class="anchor" href="#2-concepts-in-one-minute">#</a>2. Concepts in one minute</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Concept</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>ChartController</code></strong></td>
+<td>The object you drive. One instance = one chart.</td>
+</tr>
+<tr>
+<td><strong>Adapters</strong></td>
+<td>You implement <code>Datafeed</code> (bars, required), <code>SeriesSource</code> (<strong>custom/MTF</strong> indicators, optional), <code>Storage</code> (persistence, optional). TickLine calls them; it never talks to your backend directly.</td>
+</tr>
+<tr>
+<td><strong>Panes</strong></td>
+<td>Horizontal regions. The <strong>main pane</strong> (<code>&quot;main&quot;</code>) holds candles + overlay indicators; <strong>sub-panes</strong> hold RSI/MACD/volume. You create/remove them explicitly.</td>
+</tr>
+<tr>
+<td><strong>Built-in indicators</strong> (Tier 1)</td>
+<td>Standard indicators (EMA/MA/MACD/RSI/VOL/BOLL/KDJ…) computed <strong>in-library</strong> by KLineChart. <code>addIndicator(&quot;EMA&quot;)</code> — <strong>no backend/adapter needed</strong>. The common case.</td>
+</tr>
+<tr>
+<td><strong>Series</strong> (Tier 2)</td>
+<td>A host-computed line/histogram — <code>{ts, value, confirmed}[]</code> you supply via <code>SeriesSource</code>. For what built-ins can't do: <strong>MTF, strategy-parity, backtest-safe, or custom</strong>.</td>
+</tr>
+<tr>
+<td><strong>Drawings</strong></td>
+<td>Overlay tools (trendline, fib, rect, …). Users draw them; you persist them.</td>
+</tr>
+<tr>
+<td><strong><code>ChartManager</code></strong></td>
+<td>Drives a grid of charts: one shared feed per symbol, and sync of symbol / interval / crosshair / drawings / indicators / time / date range (§7).</td>
+</tr>
+<tr>
+<td><strong>Trade annotations</strong></td>
+<td>Markers, position boxes and level lines for showing trades (§4.6).</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="3-the-three-adapters"><a class="anchor" href="#3-the-three-adapters">#</a>3. The three adapters</h2>
+<p>TickLine is data-source-agnostic. Implement these against your backend.</p>
+<h3 id="3-1-datafeed-bars-required"><a class="anchor" href="#3-1-datafeed-bars-required">#</a>3.1 <code>Datafeed</code> — bars (required)</h3>
+<p><strong>Always delivers bars, never raw ticks.</strong> If your source is a tick/trade stream, use the bundled
+<code>BarBuilder</code> helper (§8.5) to aggregate.</p>
+<pre><code class="language-ts">interface Datafeed {
+  // Historical backfill + scroll-back. Returns bars in [from, to] (ms epoch). With a `history`
+  // budget (ChartOptions) TickLine also passes `countBack` (TradingView's periodParams.countBack):
+  // the newest N bars ending at `to`, reaching past `from` if needed. Feeds may ignore it; TickLine
+  // keeps the newest N. Budget: `history: { bars: (period) =&gt; N, max }` — N on open, N more per
+  // scroll back, loading stops at `max` bars (TradingView's plan bar limit).
+  getBars(symbol: string, period: Period, from: number, to: number, countBack?: number): Promise&lt;Bar[]&gt;;
+
+  // Live path. Push each updating/closed bar to onBar. Return an unsubscribe fn.
+  subscribe(symbol: string, period: Period, onBar: (bar: Bar) =&gt; void): Unsubscribe;
+
+  // OPTIONAL — bounded feeds (historical / backtest / replay). When present the chart
+  // opens at `to` (not Date.now()) and can page NEWER bars on scroll-right after jumpTo().
+  getRange?(symbol: string, period: Period): { from: number; to: number } | null;
+}
+</code></pre>
+<p><strong>Built-in feeds</strong> (no backend):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Feed</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>new StaticDatafeed().set(symbol, period, bars | columns)</code></td>
+<td>In-memory bars (backtests, notebooks, fixtures). Serves whatever window the chart asks for by binary search, so ~150k 1m bars stay responsive. <code>barsFromColumns({ts, open, high, low, close, volume?})</code> converts columnar data.</td>
+</tr>
+<tr>
+<td><code>new ReplayDatafeed(bars, { start?, speed? })</code></td>
+<td>Bar replay. Only bars up to the cursor exist. <code>play() / pause() / toggle() / step(n) / seek(indexOrTs) / setSpeed(barsPerSec)</code>, <code>state</code>, <code>onState(cb)</code>. Wire seeks to a chart with <code>attachReplay(chart, replay)</code>.</td>
+</tr>
+<tr>
+<td><code>new ReplayController(feed, { session?, base?, chunkMs?, speed? })</code></td>
+<td>Bar replay over <strong>any</strong> Datafeed, for a whole <code>ChartManager</code> layout (pass it as the manager's <code>datafeed</code>). A pass-through until <code>start(ts)</code>; then only base (1m) bars ≤ the cursor exist, a higher timeframe's last bar is rebuilt from 1m up to the cursor, and <code>step(n)</code> / <code>play()</code> complete <code>n</code> bars of the <strong>clock</strong> (<code>setClock(symbol, period)</code>) and push the revealed 1m bars of every subscribed symbol through <code>subscribe</code>. Reads the inner feed ahead in <code>chunkMs</code> windows (default 3 days), so it needs no bars up front. <code>seek(ts) / stop() / pause() / toggle() / setSpeed(barsPerSec)</code>, <code>state</code> (<code>active, cursor, playing, loading, speed, clock, range, ended</code>), <code>onState(cb)</code>, <code>onSeek(cb)</code>. <code>attachReplayToManager(replay, manager, { followActive? })</code> refreshes every chart on a jump and (default) keeps the clock on the active chart. React: <code>useReplayState(replay)</code> from <code>tickline/react</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Example (REST backfill plus a WebSocket of ticks; QuantPrime's real adapter is described in <a href="integrations/quantprime.html">integrations/quantprime.md</a>):</p>
+<pre><code class="language-ts">const myDatafeed: Datafeed = {
+  async getBars(symbol, period, from, to) {
+    const days = Math.ceil((to - from) / 86_400_000);
+    const { bars } = await api.history(tokenOf(symbol), period, days);
+    // NOTE: many backends (incl. QuantPrime) ship `ts` as a NAIVE-UTC ISO string
+    // (&quot;2026-07-04T12:34:56.789000&quot;, no &quot;Z&quot;). Append &quot;Z&quot; before parsing so JS
+    // reads it as UTC; otherwise every bar shifts by the host's local offset.
+    return bars.map((b) =&gt; ({ ...b, ts: Date.parse(b.ts + &quot;Z&quot;) }));   // -&gt; Bar {ts: ms epoch}
+  },
+  subscribe(symbol, period, onBar) {
+    const builder = new BarBuilder(period);    // ticks -&gt; bars (see §8.5)
+    const unsub = ws.subscribeTicks(tokenOf(symbol), (tick) =&gt; {
+      const bar = builder.push(tick);          // returns the current (updating) bar
+      onBar(bar);
+    });
+    return unsub;
+  },
+};
+</code></pre>
+<h3 id="3-2-seriessource-custom-mtf-indicators-optional-tier-2"><a class="anchor" href="#3-2-seriessource-custom-mtf-indicators-optional-tier-2">#</a>3.2 <code>SeriesSource</code> — custom/MTF indicators (optional, Tier 2)</h3>
+<p><strong>You only need this for the Tier-2 cases</strong> (D-T4): multi-timeframe, strategy-parity, backtest-safe, or
+genuinely custom indicators. <strong>Standard indicators (EMA/MACD/RSI/VOL/…) need no <code>SeriesSource</code></strong> — use
+the in-library built-ins (<code>addIndicator</code>, §4.4). Tier-2 series are <strong>computed on your side</strong> (e.g. a
+Python engine); see the <strong>MTF contract</strong> (<a href="ARCHITECTURE.html">ARCHITECTURE.md §4</a>) — values must be
+<strong>forward-filled dense</strong> and flagged <code>confirmed</code>.</p>
+<pre><code class="language-ts">interface SeriesSource {
+  // One-shot compute for the current range.
+  request(spec: SeriesSpec): Promise&lt;SeriesResponse&gt;;
+
+  // Optional live updates as bars form.
+  stream?(spec: SeriesSpec, onPoint: (p: SeriesPoint) =&gt; void): Unsubscribe;
+}
+</code></pre>
+<h3 id="3-3-storage-persistence-optional"><a class="anchor" href="#3-3-storage-persistence-optional">#</a>3.3 <code>Storage</code> — persistence (optional)</h3>
+<p>Key/value JSON. TickLine serializes drawings + layout; you decide where it lives (SQLite, file,
+localStorage, …).</p>
+<pre><code class="language-ts">interface Storage {
+  load(key: string): Promise&lt;Json | null&gt;;
+  save(key: string, value: Json): Promise&lt;void&gt;;
+}
+</code></pre>
+<h3 id="3-4-studyprovider-indicators-that-declare-their-own-settings"><a class="anchor" href="#3-4-studyprovider-indicators-that-declare-their-own-settings">#</a>3.4 <code>StudyProvider</code> — indicators that declare their own settings (optional)</h3>
+<p>A <strong>study</strong> is an indicator computed by the host (e.g. a Python backend) that <em>declares</em> its settings
+as data, like Pine's <code>input.*</code>: <strong>inputs</strong> (re-run the study), <strong>styles</strong> (colour / width / visibility
+of each kind of drawing — redraw only) and <strong>values</strong> (what the Data window shows). TickLine builds the
+settings dialog, legend, object tree and Data window from that schema; it never knows what the study
+computes. Each chart computes its own instance for its own symbol / period.</p>
+<pre><code class="language-ts">interface StudyProvider {
+  list(): Promise&lt;StudySchema[]&gt;;                    // the catalog, fetched once per provider
+  compute(req: StudyRequest): Promise&lt;StudyResult&gt;;  // { id, symbol, period, from, to, inputs }
+}
+interface StudyResult {
+  shapes?: Shape[];          // tagged with a style key (`style`) and the bar they become known at (`born`)
+  series?: { key: string; label?: string; points: SeriesPoint[] }[];
+  values?: { key: string; ts: number[]; v: (number | string | null)[] }[];
+}
+</code></pre>
+<p><code>from</code>/<code>to</code> is the whole feed range when the feed is bounded (<code>getRange</code>), else the loaded bars. A
+result is reused while its span covers the range — a replay cursor clipping the range doesn't
+re-compute; <code>born</code> hides what isn't known yet. <code>ChartOptions.studySpan: &quot;loaded&quot;</code> (also on
+<code>ChartManagerOptions</code>) makes a bounded feed use the loaded bars too, re-computing as pages load —
+for long feeds such as years of 1m bars, where the whole range is far too much. QuantPrime's provider
+is <code>GET /backtest/studies</code> + <code>GET /backtest/study/{id}</code> over <code>support/indicators/*.py</code> (<code>META</code> +
+<code>chart()</code>, see its <code>schema.py</code>); its Chart page sets <code>studySpan: &quot;loaded&quot;</code>, the Backtester keeps
+the default (the run window).</p>
+<hr />
+<h2 id="4-chartcontroller-api"><a class="anchor" href="#4-chartcontroller-api">#</a>4. <code>ChartController</code> API</h2>
+<p>Grouped by concern. <code>create*</code> returns the controller; all async operations return <code>Promise</code>.</p>
+<h3 id="4-1-lifecycle"><a class="anchor" href="#4-1-lifecycle">#</a>4.1 Lifecycle</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Signature</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>createChart</code></td>
+<td><code>(el: HTMLElement, opts: ChartOptions) =&gt; ChartController</code></td>
+<td>Factory.</td>
+</tr>
+<tr>
+<td><code>dispose</code></td>
+<td><code>() =&gt; void</code></td>
+<td>Tears down listeners, subscriptions, KLineChart instance.</td>
+</tr>
+<tr>
+<td><code>resize</code></td>
+<td><code>() =&gt; void</code></td>
+<td>Call on container resize (or pass <code>autoResize: true</code> in opts).</td>
+</tr>
+<tr>
+<td><code>setLoading</code></td>
+<td><code>(state: &quot;loading&quot; | &quot;empty&quot; | &quot;error&quot; | &quot;ready&quot;) =&gt; void</code></td>
+<td>Overlay state.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="4-2-data"><a class="anchor" href="#4-2-data">#</a>4.2 Data</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Signature</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>setSymbol</code></td>
+<td><code>(symbol: string) =&gt; Promise&lt;void&gt;</code></td>
+<td>Switches instrument: unsubscribes, fetches the initial window ending at <code>getRange().to</code> (or now, for live feeds), then re-subscribes. The window is 7 days or 500 bars, whichever is longer, capped at 20 000 bars, so daily charts aren't empty and second-level charts don't request ~600k bars. No-op until a symbol is set.</td>
+</tr>
+<tr>
+<td><code>setPeriod</code></td>
+<td><code>(period: Period) =&gt; Promise&lt;void&gt;</code></td>
+<td>Switches timeframe, same reload as <code>setSymbol</code>. Any integer period parses (<code>&quot;17m&quot;</code>, <code>&quot;2h&quot;</code>).</td>
+</tr>
+<tr>
+<td><code>setData</code></td>
+<td><code>(bars: Bar[]) =&gt; void</code></td>
+<td>Replace all bars (rarely needed; usually the datafeed drives).</td>
+</tr>
+<tr>
+<td><code>updateData</code></td>
+<td><code>(bar: Bar) =&gt; void</code></td>
+<td><strong>Manual escape hatch.</strong> Upserts the newest bar (same <code>ts</code> replaces, newer <code>ts</code> appends). Live updates normally arrive via <code>Datafeed.subscribe</code>.</td>
+</tr>
+<tr>
+<td><code>prependData</code></td>
+<td><code>(bars: Bar[]) =&gt; void</code></td>
+<td>⚠ <strong>Known limitation:</strong> implemented as per-bar <code>updateData</code>, and v9 ignores bars <strong>older</strong> than the newest, so this does not actually prepend history. Scroll-back backfill does <strong>not</strong> use it (it goes through the load callback), so normal use is unaffected.</td>
+</tr>
+<tr>
+<td><code>clearData</code></td>
+<td><code>() =&gt; void</code></td>
+<td>Empties the chart.</td>
+</tr>
+<tr>
+<td><code>refresh</code></td>
+<td><code>() =&gt; Promise&lt;void&gt;</code></td>
+<td>Re-fetch the current symbol/period from the datafeed (used after a replay seek).</td>
+</tr>
+<tr>
+<td><code>jumpTo</code></td>
+<td><code>(ts: number) =&gt; Promise&lt;void&gt;</code></td>
+<td>Centre <code>ts</code> on screen. If it is outside the loaded bars, reloads a window around it. Bounded feeds then page older <strong>and</strong> newer bars on scroll.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Scroll-back is <strong>automatic</strong>. When the user scrolls to the oldest loaded bar, TickLine requests the
+previous window from <code>Datafeed.getBars</code> and prepends them. <strong><code>needHistory</code></strong> fires at the same moment; it is
+informational (logging, prefetch), and you don't need to answer it.</p>
+<h3 id="4-3-panes"><a class="anchor" href="#4-3-panes">#</a>4.3 Panes</h3>
+<p>The <strong>main pane</strong> (<code>&quot;main&quot;</code>) always exists. Create sub-panes for RSI/MACD/volume.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Signature</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>createPane</code></td>
+<td><code>(opts?: PaneOptions) =&gt; PaneId</code></td>
+<td>Returns the new pane id.</td>
+</tr>
+<tr>
+<td><code>removePane</code></td>
+<td><code>(paneId: PaneId) =&gt; void</code></td>
+<td>Removes the pane + its series. Main pane can't be removed.</td>
+</tr>
+<tr>
+<td><code>resizePane</code></td>
+<td><code>(paneId: PaneId, height: number) =&gt; void</code></td>
+<td>Height in px.</td>
+</tr>
+<tr>
+<td><code>movePaneSeries</code></td>
+<td><code>(seriesId: string, paneId: PaneId) =&gt; void</code></td>
+<td>Move a Tier-2 series to another pane (re-created there with the same id, values and meta). An unknown id reports a <code>series</code> error.</td>
+</tr>
+<tr>
+<td><code>getPanes</code></td>
+<td><code>() =&gt; PaneInfo[]</code></td>
+<td>Panes that currently hold something (from TickLine's registry). <code>height</code> is the last height set via <code>createPane</code>/<code>resizePane</code>, or <code>0</code> if never set.</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p><strong>Panes appear lazily.</strong> v9 has no standalone pane API, so <code>createPane()</code> only reserves an id; the pane
+appears when the first indicator is added to it.</p>
+<p><strong>Auto-remove rule:</strong> removing the last indicator from a sub-pane auto-removes the pane unless it was
+created with <code>sticky: true</code>. The main pane is never removed.</p>
+</blockquote>
+<h3 id="4-4-indicators-amp-series"><a class="anchor" href="#4-4-indicators-amp-series">#</a>4.4 Indicators &amp; series</h3>
+<p><strong>Tier 1 — built-in indicators</strong> (KLineChart-computed, no backend):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Signature</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>addIndicator</code></td>
+<td><code>(name, paneId?, params?, opts?: { visible? }) =&gt; IndicatorId</code></td>
+<td>e.g. <code>addIndicator(&quot;EMA&quot;, &quot;main&quot;, [20])</code>. Omit <code>paneId</code> → main pane. <strong>Several of the same kind may share a pane</strong> (EMA 20 + EMA 50): a second one runs under a registered alias (<code>EMA~2</code>) and starts on the next palette colour. Adding to a live sub-pane stacks. Returns <code>&quot;&quot;</code> (and an <code>error</code> event) for an unregistered name.</td>
+</tr>
+<tr>
+<td><code>removeIndicator</code></td>
+<td><code>(id: IndicatorId) =&gt; void</code></td>
+<td>Remove one built-in.</td>
+</tr>
+<tr>
+<td><code>listIndicators</code></td>
+<td><code>() =&gt; { id, name, paneId, params, visible }[]</code></td>
+<td>Current built-ins.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Hide / settings / values for built-ins go through the object API (§4.11).</p>
+<p><code>BuiltinIndicator</code> names TickLine types explicitly: EMA, MA, SMA, MACD, RSI, VOL, BOLL, KDJ, SAR, WR. Any
+other v9 built-in passes as a string. Verified registered in <code>9.8.12</code>: AVP, AO, BIAS, BOLL, BRAR, BBI,
+CCI, CR, DMA, DMI, EMV, EMA, MTM, MA, MACD, OBV, PVT, PSY, ROC, RSI, SMA, KDJ, SAR, TRIX, VOL, VR, WR.</p>
+<p><strong>Tier 2 — host-computed series</strong> (via <code>SeriesSource</code>; for MTF / parity / backtest-safe / custom).
+Each series is its own KLineChart indicator (unique name), matched to bars <strong>by timestamp</strong>: any loaded bar gets its value, a bar without a point is a gap, never interpolated. <code>&quot;main&quot;</code> overlays the candles; any other pane id gets a separate pane (removing its last series removes a non-sticky pane). Bad input (no <code>meta.label</code>, unknown id) reports a <code>series</code> error instead of throwing.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Signature</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>plotSeries</code></td>
+<td><code>(paneId: PaneId, points: SeriesPoint[], meta: SeriesMeta, spec?: SeriesSpec) =&gt; SeriesId</code></td>
+<td>Draw a host-computed series. Pass <code>spec</code> when the points came from your <code>SeriesSource</code>: the series is then re-requested on reload and scroll-back and saved in <code>serialize()</code>. <code>meta.type: &quot;histogram&quot;</code> draws bars from zero; other types draw a line.</td>
+</tr>
+<tr>
+<td><code>updateSeries</code></td>
+<td><code>(id: SeriesId, point: SeriesPoint | SeriesPoint[]) =&gt; void</code></td>
+<td><strong>Idempotent upsert by timestamp</strong> (§8.2), one point or many. A non-finite value clears that bar.</td>
+</tr>
+<tr>
+<td><code>removeSeries</code></td>
+<td><code>(id: SeriesId) =&gt; void</code></td>
+<td>Remove one series.</td>
+</tr>
+<tr>
+<td><code>listSeries</code></td>
+<td><code>() =&gt; { id, label, paneId }[]</code></td>
+<td>Current series.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="4-5-drawings"><a class="anchor" href="#4-5-drawings">#</a>4.5 Drawings</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Signature</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>draw</code></td>
+<td><code>(tool: DrawTool, points?: Point[], style?: DrawStyle) =&gt; DrawingId</code></td>
+<td>Omit <code>points</code> to start <strong>interactive</strong> draw mode (user clicks to place). <strong>Working v1 tools:</strong> <code>trendline</code>, <code>ray</code>, <code>hline</code>, <code>vline</code>, <code>rect</code>, <code>fib</code>, <code>text</code>. Any registered v9 overlay name also works (<code>&quot;priceChannelLine&quot;</code>, <code>&quot;parallelStraightLine&quot;</code>, …). The other <code>DrawTool</code> names (<code>fibTime</code>, <code>channel</code>, <code>pitchfork</code>, <code>gann</code>, <code>position</code>) are v1.5 and draw nothing yet. <code>style</code> is recorded for <code>serialize()</code> but not yet applied to the overlay.</td>
+</tr>
+<tr>
+<td><code>updateDrawing</code></td>
+<td><code>(id: DrawingId, points: Point[]) =&gt; void</code></td>
+<td>Move/edit a drawing programmatically. Emits <code>drawingModified</code>.</td>
+</tr>
+<tr>
+<td><code>removeDrawing</code></td>
+<td><code>(id: DrawingId) =&gt; void</code></td>
+<td>Remove one. Emits <code>drawingRemoved</code>.</td>
+</tr>
+<tr>
+<td><code>clearDrawings</code></td>
+<td><code>() =&gt; void</code></td>
+<td>Remove all drawings (and the synced cursor). Trade annotations are re-drawn.</td>
+</tr>
+<tr>
+<td><code>setDrawingsHidden</code> / <code>drawingsAreHidden</code></td>
+<td><code>(hidden: boolean) =&gt; void</code> / <code>boolean</code></td>
+<td>Hide or show every drawing at once; each keeps its own visible flag. Starting a new drawing shows them again (as TradingView).</td>
+</tr>
+<tr>
+<td><code>selectedDrawing</code></td>
+<td><code>DrawingId | null</code></td>
+<td>The drawing the user last clicked.</td>
+</tr>
+<tr>
+<td><code>cancelDrawing</code></td>
+<td><code>() =&gt; boolean</code></td>
+<td>Remove any drawing still being placed (Esc). True when there was one.</td>
+</tr>
+<tr>
+<td><code>nudgeDrawing</code></td>
+<td><code>(id, bars: number, value: number) =&gt; void</code></td>
+<td>Move a drawing by whole bars and/or a price amount (arrow keys). Emits <code>drawingModified</code>.</td>
+</tr>
+<tr>
+<td><code>serialize</code></td>
+<td><code>() =&gt; LayoutSnapshot</code></td>
+<td>Drawings + panes + view range + the specs of SeriesSource-backed series (R-T2). Host-plotted series without a spec aren't saved.</td>
+</tr>
+<tr>
+<td><code>restore</code></td>
+<td><code>(json: LayoutSnapshot) =&gt; void</code></td>
+<td>Clears drawings, re-creates the saved ones <strong>silently</strong> (no <code>drawingCreated</code>), re-applies pane heights and the view range.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Emits <strong><code>drawingCreated</code> / <code>drawingModified</code> / <code>drawingRemoved</code></strong> with <code>{ id, tool, points }</code> — persist
+these to <code>Storage</code>.</p>
+<h3 id="4-6-trade-primitives-wrapper-over-the-overlay-engine"><a class="anchor" href="#4-6-trade-primitives-wrapper-over-the-overlay-engine">#</a>4.6 Trade primitives (wrapper over the overlay engine)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Signature</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>priceLine</code></td>
+<td><code>(id: string, price: number, style?: PriceLineStyle) =&gt; void</code></td>
+<td>Entry/SL/TP line + axis label. Upserts by <code>id</code>.</td>
+</tr>
+<tr>
+<td><code>removePriceLine</code></td>
+<td><code>(id: string) =&gt; void</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>setMarkers</code></td>
+<td><code>(marks: Marker[]) =&gt; void</code></td>
+<td>Buy/sell arrows, circles, squares on bars. Replaces the set. Anchored at the bar high/low/close unless <code>price</code> is given.</td>
+</tr>
+<tr>
+<td><code>setPositions</code></td>
+<td><code>(p: TradePosition[]) =&gt; void</code></td>
+<td>TradingView-style Long/Short Position boxes: TP zone (green), SL zone (red), entry line, dashed entry→exit line and an R-multiple result chip once closed. Replaces the set.</td>
+</tr>
+<tr>
+<td><code>setLevels</code></td>
+<td><code>(l: LevelLine[]) =&gt; void</code></td>
+<td>Horizontal levels over a time span (PDH/PDL, …) with a right-end label. Replaces the set.</td>
+</tr>
+<tr>
+<td><code>clearTradeAnnotations</code></td>
+<td><code>() =&gt; void</code></td>
+<td>Removes all markers, positions and levels.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Markers, positions and levels are <strong>annotations, not drawings</strong>: they aren't user-editable, aren't
+serialized, and survive <code>clearDrawings()</code>. Each one is drawn only while its bar is loaded. So with chunked
+loading they appear as you scroll, and in <strong>replay</strong> they appear when the replay reaches them (an open
+position's box grows bar by bar until its exit).</p>
+<h3 id="4-7-view-amp-sync"><a class="anchor" href="#4-7-view-amp-sync">#</a>4.7 View &amp; sync</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Signature</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>setVisibleRange</code></td>
+<td><code>(from: number, to: number, atEnd?: boolean) =&gt; void</code></td>
+<td>Timestamps (ms). Sync the <strong>window</strong>, not zoom. Fits the bars <strong>loaded</strong> in <code>[from, to]</code> across the container width and pins <code>to</code> at the right edge. With <code>atEnd</code> (the source shows its newest bar) it matches the zoom but follows this chart's newest bar with the normal right gap (BUG-12). Counting loaded bars means nights and weekends don't squash the candles. If the window isn't loaded, it falls back to a wall-clock estimate.</td>
+</tr>
+<tr>
+<td><code>scrollTo</code></td>
+<td><code>(ts: number) =&gt; void</code></td>
+<td>Brings the bar <strong>to the right edge</strong> (v9 <code>scrollToTimestamp</code>). Use <code>jumpTo</code> to centre it, or to reach a time outside the loaded bars.</td>
+</tr>
+<tr>
+<td><code>zoomTo</code></td>
+<td><code>(ts: number, factor?: number) =&gt; void</code></td>
+<td>Omit <code>factor</code> to scroll only.</td>
+</tr>
+<tr>
+<td><code>setCrosshair</code></td>
+<td><code>(ts: number, value?: number) =&gt; void</code></td>
+<td>Linked cursor: a dashed vertical line at <code>ts</code> (+ horizontal at <code>value</code>). Overlay-based (v9 has no crosshair setter). Used by sync. <code>ts = 0</code> clears it.</td>
+</tr>
+<tr>
+<td><code>clearCrosshair</code></td>
+<td><code>() =&gt; void</code></td>
+<td>Remove the linked cursor.</td>
+</tr>
+<tr>
+<td><code>getVisibleRange</code></td>
+<td><code>() =&gt; { from: number; to: number }</code></td>
+<td>Timestamps (ms). v9 itself reports bar indices; TickLine converts them.</td>
+</tr>
+<tr>
+<td><code>setTimezone</code></td>
+<td><code>(tz: string) =&gt; void</code></td>
+<td><strong>v1.</strong> IANA name (e.g. <code>&quot;Asia/Kolkata&quot;</code>). Display only — bars stay UTC (D-T5). Native v9.</td>
+</tr>
+<tr>
+<td><code>setTheme</code></td>
+<td><code>(theme: Theme) =&gt; void</code></td>
+<td>Runtime theme swap. <code>&quot;dark&quot;</code>/<code>&quot;light&quot;</code> apply TickLine's full palettes <strong>and</strong> paint the container background (v9's own <code>&quot;dark&quot;</code> only recolours grid/axes over a transparent canvas). An object passes through as raw v9 styles.</td>
+</tr>
+<tr>
+<td><code>scrollBars</code></td>
+<td><code>(bars: number) =&gt; void</code></td>
+<td>Scroll by whole bars: positive shows older bars (TradingView ←).</td>
+</tr>
+<tr>
+<td><code>zoom</code></td>
+<td><code>(scale: number) =&gt; void</code></td>
+<td>Time-axis zoom around the crosshair (else the centre): <code>&gt;1</code> in, <code>&lt;1</code> out.</td>
+</tr>
+<tr>
+<td><code>resetView</code></td>
+<td><code>() =&gt; void</code></td>
+<td>TradingView &quot;Reset chart&quot;: default bar spacing, newest bar in view, price axis back to auto.</td>
+</tr>
+<tr>
+<td><code>getPriceScale</code> / <code>setPriceScale</code></td>
+<td><code>() =&gt; PriceScale</code> / <code>(patch: Partial&lt;PriceScale&gt;) =&gt; void</code></td>
+<td><code>{ log, percent, invert }</code> on the candle pane. <code>log</code> and <code>percent</code> exclude each other. Not in <code>serialize()</code>.</td>
+</tr>
+<tr>
+<td><code>snapshot</code></td>
+<td><code>() =&gt; string</code></td>
+<td>PNG data URL of the chart, drawings included.</td>
+</tr>
+<tr>
+<td><code>setPrecision</code></td>
+<td><code>(p: number) =&gt; void</code></td>
+<td><strong>(v1.5)</strong></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="4-8-groups-multi-chart-sync"><a class="anchor" href="#4-8-groups-multi-chart-sync">#</a>4.8 Groups (multi-chart sync)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Signature</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>linkGroup</code></td>
+<td><code>(groupId: string | null) =&gt; void</code></td>
+<td>Join/leave a sync group. <code>null</code> = unlinked.</td>
+</tr>
+<tr>
+<td><code>syncConfig</code></td>
+<td><code>(cfg: SyncConfig) =&gt; void</code></td>
+<td>Which dimensions this chart syncs (see §7).</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p>These only work on a chart that has a <code>SyncController</code> attached, and <code>ChartManager.addChart</code> does that for
+you. On a bare <code>createChart</code> chart, <code>linkGroup</code>/<code>syncConfig</code> record state and do nothing else. Use
+<code>ChartManager</code> for multi-chart layouts (§7).</p>
+</blockquote>
+<h3 id="4-9-accessors"><a class="anchor" href="#4-9-accessors">#</a>4.9 Accessors</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Getter</th>
+<th>Type</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>symbolId</code> / <code>periodId</code></td>
+<td><code>string</code> / <code>Period</code></td>
+<td>Current symbol and period.</td>
+</tr>
+<tr>
+<td><code>group</code></td>
+<td><code>string | null</code></td>
+<td>Current link group.</td>
+</tr>
+<tr>
+<td><code>loadingState</code></td>
+<td><code>LoadingState</code></td>
+<td><code>&quot;loading&quot; | &quot;empty&quot; | &quot;error&quot; | &quot;ready&quot;</code>.</td>
+</tr>
+<tr>
+<td><code>options</code></td>
+<td><code>Readonly&lt;ChartOptions&gt;</code></td>
+<td>The options the chart was created with.</td>
+</tr>
+<tr>
+<td><code>raw</code></td>
+<td>KLineChart <code>Chart</code></td>
+<td>Escape hatch to the v9 instance.</td>
+</tr>
+<tr>
+<td><code>element</code></td>
+<td><code>HTMLElement</code></td>
+<td>The element the chart is mounted in (overlay UI attaches here).</td>
+</tr>
+<tr>
+<td><code>paneBounds(paneId)</code></td>
+<td><code>{ top, height, width } | null</code></td>
+<td>A pane's box inside the element, px.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="4-11-objects-settings-amp-values-legend-object-tree-data-win"><a class="anchor" href="#4-11-objects-settings-amp-values-legend-object-tree-data-win">#</a>4.11 Objects, settings &amp; values (legend / object tree / Data window)</h3>
+<p>One API over everything on a chart. Ids are the ones <code>addIndicator</code> / <code>addStudy</code> / <code>plotSeries</code> /
+<code>draw</code> returned, plus <code>&quot;positions&quot; | &quot;markers&quot; | &quot;levels&quot;</code> for the trade-annotation groups.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>getObjects()</code></td>
+<td><code>ChartObject[]</code>: indicators, studies and series <strong>in the order added</strong>, then drawings, then annotation groups. Each has <code>visible</code>; studies have <code>status</code> (<code>loading | ready | error</code>). Fires <code>objectsChange</code> (coalesced per microtask) when it changes.</td>
+</tr>
+<tr>
+<td><code>objectTitle(id)</code></td>
+<td>Legend title: name + input values, e.g. <code>&quot;CPrice 1m 5 history&quot;</code>, <code>&quot;EMA 20&quot;</code>.</td>
+</tr>
+<tr>
+<td><code>setObjectVisible(id, visible)</code></td>
+<td>Hide / show; settings are kept. Works for every kind (a built-in line hidden in its Style tab draws transparent).</td>
+</tr>
+<tr>
+<td><code>removeObject(id)</code></td>
+<td>Remove an indicator, study, series or drawing.</td>
+</tr>
+<tr>
+<td><code>getSettings(id)</code></td>
+<td><code>{ schema, inputs, styles }</code> of an indicator or study (<code>null</code> otherwise, or while a study's catalog loads). Built-ins get a schema made from their params (defaults = the params they were added with) and lines.</td>
+</tr>
+<tr>
+<td><code>applySettings(id, { inputs?, styles? })</code></td>
+<td>Inputs re-compute (a built-in re-calcs), styles only redraw. Styles merge per key; a key set to <code>null</code> drops that override (back to the default).</td>
+</tr>
+<tr>
+<td><code>valuesAt(ts?)</code></td>
+<td><code>ChartValues</code>: the bar at or before <code>ts</code> (newest when omitted) and every object's rows <code>{ label, value, color?, precision? }</code> there.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="4-12-studies"><a class="anchor" href="#4-12-studies">#</a>4.12 Studies</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>addStudy(studyId, { inputs?, styles?, visible? })</code></td>
+<td>Add a study from the <code>StudyProvider</code> catalog; missing inputs take the schema defaults. Computed now and after every reload onto another symbol / period; a failure sets <code>status: &quot;error&quot;</code> and emits a <code>study</code> error without blanking the chart.</td>
+</tr>
+<tr>
+<td><code>removeStudy(id)</code> / <code>recomputeStudy(id)</code></td>
+<td>Remove it / run it again (e.g. after the host's data changed).</td>
+</tr>
+</tbody>
+</table></div>
+<p>Shapes tagged <code>style: &quot;&lt;key&gt;&quot;</code> take that style's colours, and are dropped while it's hidden; a segment
+under a <code>box</code> style takes the box's border colour. A shape with <code>born</code> stays hidden until that bar
+is loaded.</p>
+<h3 id="4-10-events"><a class="anchor" href="#4-10-events">#</a>4.10 Events</h3>
+<pre><code class="language-ts">chart.on(&quot;needHistory&quot;,     (e: { symbol, period, before: number }) =&gt; {...});   // informational
+chart.on(&quot;crosshairMove&quot;,   (e: { ts: number, value: number }) =&gt; {...});
+chart.on(&quot;visibleRangeChange&quot;, (e: { from: number, to: number, atEnd?: boolean }) =&gt; {...}); // atEnd: newest bar in view
+chart.on(&quot;click&quot;,           (e: { ts: number, value: number }) =&gt; {...});
+chart.on(&quot;drawingCreated&quot;,  (e: { id, tool, points }) =&gt; {...});
+chart.on(&quot;drawingModified&quot;, (e: { id, tool, points }) =&gt; {...});
+chart.on(&quot;drawingRemoved&quot;,  (e: { id }) =&gt; {...});
+chart.on(&quot;objectsChange&quot;,   () =&gt; {...});                   // getObjects() changed (§4.11)
+chart.on(&quot;barsChange&quot;,      () =&gt; {...});                   // loaded bars changed: load, page, live / replay bar (coalesced)
+chart.on(&quot;error&quot;,           (e: TickLineError) =&gt; {...});   // §8.3 / ARCHITECTURE.md §10
+const off = chart.on(...);  // returns an unsubscribe fn
+</code></pre>
+<hr />
+<h2 id="5-types"><a class="anchor" href="#5-types">#</a>5. Types</h2>
+<pre><code class="language-ts">type Period = &quot;1m&quot; | &quot;3m&quot; | &quot;5m&quot; | &quot;15m&quot; | &quot;30m&quot; | &quot;1h&quot; | &quot;4h&quot; | &quot;1d&quot; | &quot;1w&quot; | string;
+type Unsubscribe = () =&gt; void;
+type Json = Record&lt;string, unknown&gt; | unknown[];
+
+interface Bar { ts: number; open: number; high: number; low: number; close: number; volume: number; }
+                                          // ts = ms epoch (UTC)
+
+interface SeriesPoint { ts: number; value: number; confirmed: boolean; }
+                                          // confirmed=false =&gt; provisional (still-forming bar)
+
+interface SeriesMeta {                    // per-series, NOT per-point
+  label: string;                          // legend + crosshair tooltip, e.g. &quot;EMA 15m 20&quot;
+  color?: string;
+  precision?: number;
+  type?: &quot;line&quot; | &quot;histogram&quot; | &quot;area&quot; | &quot;baseline&quot;;
+  group?: string;                         // e.g. MACD's 3 series share a group
+}
+
+interface SeriesSpec {                    // request input — carries the indicator's OWN timeframe
+  symbol: string; indicator: string; params: number[];
+  timeframe: Period;                      // may differ from the chart's base (MTF)
+  from?: number; to?: number;
+}
+// meta is per-series, so a request returns { meta, points } (R-T1, ARCHITECTURE.md §9).
+interface SeriesResponse { meta: SeriesMeta; points: SeriesPoint[]; }
+
+interface PaneOptions { height?: number; position?: &quot;below&quot; | &quot;above&quot;; sticky?: boolean; id?: string; }
+type PaneId = string;
+type IndicatorId = string;
+
+// Tier-1 built-ins (KLineChart's registered set — computed in-library, no backend).
+type BuiltinIndicator =
+  | &quot;EMA&quot; | &quot;MA&quot; | &quot;SMA&quot; | &quot;MACD&quot; | &quot;RSI&quot; | &quot;VOL&quot; | &quot;BOLL&quot; | &quot;KDJ&quot; | &quot;SAR&quot; | &quot;WR&quot; | string;
+
+type DrawTool =
+  | &quot;trendline&quot; | &quot;ray&quot; | &quot;hline&quot; | &quot;vline&quot; | &quot;rect&quot; | &quot;text&quot;
+  | &quot;fib&quot; | &quot;fibTime&quot; | &quot;channel&quot; | &quot;pitchfork&quot; | &quot;gann&quot; | &quot;position&quot; /* …v1.5 tools */;
+interface Point { ts: number; value: number; }
+interface DrawStyle { color?: string; width?: number; dash?: number[]; fillColor?: string; }
+
+interface Marker { ts: number; position: &quot;aboveBar&quot; | &quot;belowBar&quot; | &quot;inBar&quot;;
+                   shape: &quot;arrowUp&quot; | &quot;arrowDown&quot; | &quot;circle&quot; | &quot;square&quot;; color?: string; text?: string;
+                   price?: number; /* anchor; default bar high/low/close */ }
+interface TradePosition { id?: string; side: &quot;long&quot; | &quot;short&quot;; entryTs: number; entryPrice: number;
+                          stopPrice?: number; targetPrice?: number;
+                          exitTs?: number; exitPrice?: number; /* omitted =&gt; open */
+                          qty?: number; label?: string; }
+interface LevelLine { id?: string; fromTs: number; toTs: number; price: number;
+                      color?: string; width?: number; dash?: boolean; label?: string; }
+interface ReplayState { index: number; total: number; ts: number; playing: boolean; speed: number; }
+interface PriceLineStyle { color?: string; width?: number; dash?: number[]; label?: string; axisLabel?: boolean; }
+
+interface ChartOptions {
+  datafeed: Datafeed; series?: SeriesSource; storage?: Storage;
+  theme?: &quot;dark&quot; | &quot;light&quot; | Theme;
+  timezone?: string;          // IANA name; DISPLAY only (bars stay UTC). Default &quot;UTC&quot; (D-T5).
+  session?: SessionSpec;      // trading hours; absent =&gt; 24h-continuous (D-T5)
+  precision?: number;         // applied to BOTH price and volume (v9 sets them together)
+  locale?: string; autoResize?: boolean;
+}
+// NOTE: a single chart does not use `session` yet (its bars come from the feed as-is).
+// Session-anchored bucketing lives in SessionClock / ChartManager's per-symbol `session` (§7, §8.6).
+// Trading-hours descriptor — host-supplied, separate from display timezone (D-T5).
+interface SessionSpec {
+  tz: string;                 // IANA zone the session times are expressed in, e.g. &quot;Asia/Kolkata&quot;
+  days?: number[];            // trading weekdays (0=Sun … 6=Sat); default Mon–Fri
+  sessions: { start: string; end: string }[];   // &quot;HH:mm&quot; ranges, e.g. [{start:&quot;09:15&quot;, end:&quot;15:30&quot;}]
+}
+// Multi-chart sync dimensions (D-CM4). Independent flags; crosshair/drawings/indicators are
+// partitioned BY SYMBOL. symbol/interval/indicators are ChartManager command fan-outs.
+interface SyncConfig {
+  symbol?: boolean; interval?: boolean;                       // whole layout
+  crosshair?: boolean; drawings?: boolean; indicators?: boolean; // same-symbol charts only
+  timeCursor?: boolean;                // time-only line on charts not following the crosshair (default off)
+  time?: boolean; dateRange?: boolean;                        // whole layout
+}
+
+// Layout snapshot returned by serialize() and consumed by restore() — R-T2, ARCHITECTURE.md §9.
+interface LayoutSnapshot {
+  version: number;                      // schema version for future migrations (v1 = 1)
+  drawings: DrawingSnapshot[];          // from TickLine's own overlay registry (v9 has no bulk export)
+  panes: PaneInfo[];                    // arrangement + heights
+  seriesSpecs: SeriesSpecEntry[];       // specs only (DATA is never stored); restore() re-requests them
+  viewRange: { from: number; to: number };
+}
+interface DrawingSnapshot { id: DrawingId; tool: DrawTool; points: Point[]; style?: DrawStyle; }
+interface SeriesSpecEntry { id: SeriesId; spec: SeriesSpec; paneId: PaneId; meta: SeriesMeta; }
+interface GridSnapshot { version: number; cells: { symbol: string; period: Period; layout: LayoutSnapshot }[]; }
+type LoadingState = &quot;loading&quot; | &quot;empty&quot; | &quot;error&quot; | &quot;ready&quot;;
+interface TickLineError {               // ARCHITECTURE.md §10
+  kind: &quot;datafeed&quot; | &quot;series&quot; | &quot;storage&quot; | &quot;internal&quot;;
+  op: string; message: string; cause?: unknown; retryable: boolean;
+}
+</code></pre>
+<hr />
+<h2 id="6-guides"><a class="anchor" href="#6-guides">#</a>6. Guides</h2>
+<h3 id="6-1-an-indicator-on-the-main-pane-ema-overlay"><a class="anchor" href="#6-1-an-indicator-on-the-main-pane-ema-overlay">#</a>6.1 An indicator on the main pane (EMA overlay)</h3>
+<p><strong>Tier 1 — built-in, the common case (no backend):</strong></p>
+<pre><code class="language-ts">const emaId = chart.addIndicator(&quot;EMA&quot;, &quot;main&quot;, [20, 50]);   // KLineChart computes + overlays
+</code></pre>
+<p>Tier 2 — only if you need a <em>host-computed</em> EMA (e.g. to match a strategy's <code>ta.ema</code>):</p>
+<pre><code class="language-ts">const spec = { symbol: &quot;NIFTY&quot;, indicator: &quot;EMA&quot;, params: [20], timeframe: &quot;5m&quot; };
+const { meta, points } = await mySeriesSource.request(spec);
+const emaId = chart.plotSeries(&quot;main&quot;, points, meta, spec);   // spec: re-requested on reload / restore
+</code></pre>
+<h3 id="6-2-a-sub-pane-indicator-rsi"><a class="anchor" href="#6-2-a-sub-pane-indicator-rsi">#</a>6.2 A sub-pane indicator (RSI)</h3>
+<p><strong>Tier 1 — built-in into its own pane:</strong></p>
+<pre><code class="language-ts">const rsiPane = chart.createPane({ height: 120 });
+chart.addIndicator(&quot;RSI&quot;, rsiPane, [14]);
+// removing the RSI indicator later auto-removes the pane (unless created sticky)
+</code></pre>
+<h3 id="6-3-multi-timeframe-indicator-15m-ema-on-a-1m-chart-tier-2"><a class="anchor" href="#6-3-multi-timeframe-indicator-15m-ema-on-a-1m-chart-tier-2">#</a>6.3 Multi-timeframe indicator (15m EMA on a 1m chart) — Tier 2</h3>
+<p>The <strong>SeriesSource returns forward-filled dense</strong> points — one value per <strong>1m</strong> bar, holding the last
+closed 15m value, each flagged <code>confirmed</code>:</p>
+<pre><code class="language-ts">// chart base = 1m; indicator timeframe = 15m
+const { meta, points } = await mySeriesSource.request(
+  { symbol: &quot;NIFTY&quot;, indicator: &quot;EMA&quot;, params: [20], timeframe: &quot;15m&quot; });
+// points: [{ts: 09:00, value: 21340, confirmed:true}, {ts: 09:01, value: 21340, confirmed:true}, ...]
+//         the value only *changes* at each 15m close; provisional=false unless you opted into live
+chart.plotSeries(&quot;main&quot;, points, { ...meta, label: &quot;EMA 15m 20&quot; });
+</code></pre>
+<blockquote>
+<p>Backtests must use <code>confirmed</code>-only values to avoid look-ahead. See ARCHITECTURE.md §4.</p>
+</blockquote>
+<h3 id="6-4-drawing-tools-persistence"><a class="anchor" href="#6-4-drawing-tools-persistence">#</a>6.4 Drawing tools + persistence</h3>
+<pre><code class="language-ts">// interactive: user clicks two points to place a trendline
+chart.draw(&quot;trendline&quot;);
+
+// persist on every change
+chart.on(&quot;drawingCreated&quot;,  () =&gt; myStorage.save(layoutKey, chart.serialize()));
+chart.on(&quot;drawingModified&quot;, () =&gt; myStorage.save(layoutKey, chart.serialize()));
+chart.on(&quot;drawingRemoved&quot;,  () =&gt; myStorage.save(layoutKey, chart.serialize()));
+
+// restore on load
+const saved = await myStorage.load(layoutKey);
+if (saved) chart.restore(saved);
+</code></pre>
+<h3 id="6-5-trade-lines-amp-signal-markers"><a class="anchor" href="#6-5-trade-lines-amp-signal-markers">#</a>6.5 Trade lines &amp; signal markers</h3>
+<pre><code class="language-ts">// priceLine: v9's native overlay, axis label = the price. Only `color`/`width` are applied today;
+// `label`/`dash`/`axisLabel` are accepted but ignored (a text label needs a custom overlay, v1.5).
+chart.priceLine(&quot;entry&quot;, 21500, { color: &quot;#a78bfa&quot; });
+chart.priceLine(&quot;sl&quot;,    21350, { color: &quot;#ef4444&quot; });
+chart.priceLine(&quot;tp&quot;,    21800, { color: &quot;#34d399&quot; });
+
+chart.setMarkers([
+  { ts: 1719800000000, position: &quot;belowBar&quot;, shape: &quot;arrowUp&quot;,   color: &quot;#34d399&quot;, text: &quot;BUY&quot; },
+  { ts: 1719803600000, position: &quot;aboveBar&quot;, shape: &quot;arrowDown&quot;, color: &quot;#ef4444&quot;, text: &quot;SELL&quot; },
+]);
+
+chart.setPositions([{
+  side: &quot;long&quot;, entryTs: 1719800000000, entryPrice: 21500, stopPrice: 21350, targetPrice: 21800,
+  exitTs: 1719803600000, exitPrice: 21800, label: &quot;PDL sweep&quot;,
+}]);                                                    // box + &quot;+2.00R (+300.00)&quot; chip
+chart.setLevels([{ fromTs: dayOpen, toTs: dayClose, price: pdh, label: &quot;PDH&quot;, color: &quot;#f59e0b&quot; }]);
+</code></pre>
+<h3 id="6-6-backtest-viewer-amp-bar-replay"><a class="anchor" href="#6-6-backtest-viewer-amp-bar-replay">#</a>6.6 Backtest viewer &amp; bar replay</h3>
+<p><code>BacktestView</code> is a ready-made component: one chart over in-memory bars plus a toolbar with
+<strong>Chart | Replay</strong> mode, ⏮ ▶/⏸ ▸| and speed controls, a scrubber, and ◀ trade ▶ navigation. Space and →
+work as shortcuts when it has focus. The Jupyter widget mounts this same component.</p>
+<pre><code class="language-ts">import { BacktestView } from &quot;tickline&quot;;
+
+const view = new BacktestView(el, {
+  bars,                        // Bar[] or columnar { ts, open, high, low, close, volume? }
+  markers, positions, levels,  // optional annotations
+  symbol: &quot;NIFTY&quot;, period: &quot;1m&quot;, title: &quot;NIFTY 1m · PDL sweep&quot;,
+  timezone: &quot;Asia/Kolkata&quot;, theme: &quot;dark&quot;, height: 560,
+  mode: &quot;chart&quot;,               // or &quot;replay&quot;
+  speed: 10,                   // replay bars/sec
+});
+await view.gotoTrade(3);       // centre trade #4 (Replay mode: seek ~60 bars before its entry)
+await view.setMode(&quot;replay&quot;);
+view.replayFeed?.play();
+</code></pre>
+<p>Without a bundler, <code>dist/standalone/tickline.global.js</code> (klinecharts inlined) exposes everything as the
+global <code>TickLine</code>, e.g. <code>new TickLine.BacktestView(el, …)</code>.</p>
+<h3 id="6-7-jupyter-python"><a class="anchor" href="#6-7-jupyter-python">#</a>6.7 Jupyter (Python)</h3>
+<p><code>python/</code> contains the <code>tickline-widget</code> package (anywidget). See <a href="../python/README.html">python/README.md</a>.</p>
+<pre><code class="language-python">from tickline_widget import TickLineChart, prev_day_levels
+w = TickLineChart(bars_df, trades=stats[&quot;_trades&quot;], levels=prev_day_levels(bars_df),
+                  title=&quot;NIFTY 1m&quot;, timezone=&quot;Asia/Kolkata&quot;)
+w.replay(speed=20)
+</code></pre>
+<hr />
+<h2 id="7-multi-chart-layouts-amp-sync-chartmanager"><a class="anchor" href="#7-multi-chart-layouts-amp-sync-chartmanager">#</a>7. Multi-chart layouts &amp; sync (<code>ChartManager</code>)</h2>
+<p><code>ChartManager</code> owns the charts of a grid, one <code>SharedDatafeed</code> and one <code>SyncController</code>. You own the DOM:
+which element each chart mounts in, and the grid CSS. Full spec: <a href="CHARTMANAGER.html">CHARTMANAGER.md</a>.</p>
+<pre><code class="language-ts">import { ChartManager } from &quot;tickline&quot;;
+
+const mgr = new ChartManager({
+  datafeed,                                   // wrapped in a SharedDatafeed internally
+  timezone: &quot;Asia/Kolkata&quot;, theme: &quot;dark&quot;,
+  session: (sym) =&gt; NSE_SESSION,              // optional per-symbol SessionSpec (session-anchored derivation)
+  sync: { symbol: false, interval: false },   // merged over the defaults below
+});
+const a = mgr.addChart(elA, { symbol: &quot;NIFTY&quot;,     period: &quot;1m&quot; });
+const b = mgr.addChart(elB, { symbol: &quot;NIFTY&quot;,     period: &quot;5m&quot; });
+const c = mgr.addChart(elC, { symbol: &quot;BANKNIFTY&quot;, period: &quot;1m&quot; });
+
+await mgr.setSymbol(c, &quot;FINNIFTY&quot;);          // one chart, or every chart if `symbol` sync is on
+await mgr.setPeriod(a, &quot;17m&quot;);               // one chart, or every chart if `interval` sync is on
+mgr.addIndicator(a, &quot;EMA&quot;, &quot;main&quot;, [20]);    // copied to same-symbol charts if `indicators` sync is on
+mgr.setSync({ dateRange: false });           // toggle dimensions at runtime
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>addChart(el, { symbol, period })</code></td>
+<td>Creates, links and loads a chart. Returns its <code>ChartController</code>.</td>
+</tr>
+<tr>
+<td><code>removeChart(chart)</code> / <code>disposeAll()</code></td>
+<td>Dispose one chart, or all of them.</td>
+</tr>
+<tr>
+<td><code>getCharts()</code></td>
+<td>Charts in insertion order.</td>
+</tr>
+<tr>
+<td><code>setSymbol(chart, s)</code> / <code>setPeriod(chart, p)</code></td>
+<td>Respect the <code>symbol</code> / <code>interval</code> sync flags.</td>
+</tr>
+<tr>
+<td><code>setSymbolAll(s)</code> / <code>setPeriodAll(p)</code></td>
+<td>Always apply to every chart.</td>
+</tr>
+<tr>
+<td><code>addIndicator(chart, name, paneId?, params?)</code></td>
+<td>Fans out to same-symbol charts when <code>indicators</code> is on.</td>
+</tr>
+<tr>
+<td><code>removeIndicator(chart, id)</code></td>
+<td>Removes it, and the same indicator (by name and main/sub-pane placement) from same-symbol charts when <code>indicators</code> is on.</td>
+</tr>
+<tr>
+<td><code>setSync(partial)</code> / <code>getSync()</code></td>
+<td>Change or read the live <code>SyncConfig</code>.</td>
+</tr>
+<tr>
+<td><code>addStudy(chart, studyId, opts?)</code></td>
+<td>Like <code>addIndicator</code>: fans out to same-symbol charts when <code>indicators</code> is on.</td>
+</tr>
+<tr>
+<td><code>serializeLayout()</code> / <code>restoreLayout(snap)</code></td>
+<td><code>GridSnapshot</code> v2 = layout template, active index, maximized, sync, and per-cell symbol, period and <code>LayoutSnapshot</code>, restored by index onto existing cells (create <code>snap.cells.length</code> charts in <code>snap.layout</code> first).</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Layout state (the TradingView model).</strong> The shared UI — toolbars, &quot;+ Indicator&quot;, draw tools, Object
+tree, Data window — is one per layout, and acts on the <strong>active chart</strong>. The manager owns that state;
+the host only renders it.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>activeChart</code> / <code>setActive(chart | index)</code></td>
+<td>A pointer-down anywhere in a chart's element selects it; the first chart starts active; removing the active chart activates its neighbour.</td>
+</tr>
+<tr>
+<td><code>getTemplates()</code> / <code>template</code> / <code>setLayout(id)</code></td>
+<td>Layout templates (<code>LAYOUTS</code>, or <code>options.layouts</code>) — pure CSS-grid data; render with <code>layoutGridStyle(t)</code> / <code>layoutCellArea(t, i)</code>. Unknown ids are ignored.</td>
+</tr>
+<tr>
+<td><code>maximized</code> / <code>setMaximized(on)</code></td>
+<td>Only the active chart shown (the others stay alive).</td>
+</tr>
+<tr>
+<td><code>getState()</code></td>
+<td><code>LayoutState</code> <code>{ layout, active, maximized, sync, cells }</code> — a new object after each change, the same one until then (<code>useSyncExternalStore</code>-safe).</td>
+</tr>
+<tr>
+<td><code>on(&quot;change&quot; | &quot;activeChange&quot;, cb)</code></td>
+<td>Layout state / active chart changed.</td>
+</tr>
+<tr>
+<td><code>onActive(event, cb)</code></td>
+<td>Listen to a chart event of <strong>whichever chart is active</strong>, re-targeted as it changes.</td>
+</tr>
+</tbody>
+</table></div>
+<p>React: <code>tickline/react</code> has <code>useLayoutState(manager)</code>, <code>useActiveChart(manager)</code>,
+<code>useChartObjects(chart)</code> and <code>useChartValues(chart, fallbackTs?)</code>.</p>
+<h3 id="7-1-built-in-ui-legend-settings-dialog-object-tree-data-wind"><a class="anchor" href="#7-1-built-in-ui-legend-settings-dialog-object-tree-data-wind">#</a>7.1 Built-in UI (legend, settings dialog, Object tree, Data window)</h3>
+<p>Plain DOM, styled through CSS variables, so any host (React or not) can use it:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>attachLegend(chart, { ohlc?, top?, onSettings?, fallbackTs?, theme? })</code></td>
+<td>A row per indicator / study / series at the top of its pane: title, values at the crosshair, and on hover eye / gear / trash. <code>ohlc</code> (default on) adds a &quot;SYMBOL · period O H L C&quot; first row and replaces v9's candle tooltip; v9's indicator tooltips are turned off.</td>
+</tr>
+<tr>
+<td><code>openSettings(chart, id, opts?)</code></td>
+<td>The settings dialog, built from the schema: Inputs and Style tabs, live preview, <strong>Cancel reverts</strong>, <strong>Defaults</strong> resets.</td>
+</tr>
+<tr>
+<td><code>mountObjectTree(el, manager)</code> / <code>mountDataWindow(el, manager)</code> / <code>mountSidePanel(el, manager)</code></td>
+<td>The right panel (or each tab alone), following the manager's active chart.</td>
+</tr>
+</tbody>
+</table></div>
+<p>| <code>openGoToDate(chart, opts?)</code> | &quot;Go to&quot;: a date/time in the chart's timezone (typed, or from the built-in calendar, themed by <code>--tl-*</code>), then <code>jumpTo</code>. |</p>
+<p>Theming: set <code>--tl-fg --tl-mut --tl-bg --tl-bd --tl-acc --tl-hov --tl-neg --tl-font</code> on any ancestor
+(QuantPrime maps them to its tokens in <code>index.css</code>); <code>theme: &quot;light&quot;</code> switches the fallbacks.</p>
+<h3 id="7-2-keyboard-shortcuts-tradingview-keymap"><a class="anchor" href="#7-2-keyboard-shortcuts-tradingview-keymap">#</a>7.2 Keyboard shortcuts (TradingView keymap)</h3>
+<pre><code class="language-ts">import { attachShortcuts, TRADINGVIEW_SHORTCUTS, formatKeys } from &quot;tickline&quot;;
+const keys = attachShortcuts({
+  chart: () =&gt; mgr.activeChart,          // the chart the keys act on
+  scope: gridEl,                         // optional: only while the pointer is over / last click was inside
+  actions: { replayToggle: () =&gt; replay.toggle(), replayStep: () =&gt; replay.step(1) },
+});
+keys.dispose();
+</code></pre>
+<p><code>TRADINGVIEW_SHORTCUTS</code> is TradingView's own list (its charting-library &quot;Keyboard shortcuts&quot; page, plus
+the Bar Replay keys). Each entry is <code>{ action, keys, label, group }</code>, so a host can render a help sheet
+(<code>formatKeys(&quot;Mod+Alt+H&quot;)</code> → <code>Ctrl + Alt + H</code>, or <code>⌘ + ⌥ + H</code> on a Mac) or pass its own <code>keymap</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Keys</th>
+<th>Action</th>
+<th>Built in?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1…9 or <code>,</code>, then a number + unit</td>
+<td><strong>Change interval.</strong> A box opens on the chart. A unit letter <code>s m h d w</code> applies at once (<code>1h</code>, <code>30s</code>, <code>15m</code>); Enter applies a bare number as minutes (<code>15</code> → <code>15m</code>, <code>60</code> → <code>1h</code>). Backspace edits; Esc or a click drops it.</td>
+<td>yes (<code>chart.setPeriod</code>; see <code>onInterval</code>)</td>
+</tr>
+<tr>
+<td>← / →</td>
+<td>1 bar left / right (moves the <strong>selected drawing</strong> instead, when there is one)</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Mod+← / Mod+→</td>
+<td>20 bars left / right</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Mod+↑ / Mod+↓</td>
+<td>Zoom in / out</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Alt+R · Alt+G · Alt+S</td>
+<td>Reset chart · Go to date · Save chart image (PNG download)</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Alt+L · Alt+P · Alt+I</td>
+<td>Log · percent · inverted price scale (toggles)</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Alt+T · Alt+H · Alt+V · Alt+F · Alt+Shift+R</td>
+<td>Trend line · horizontal · vertical · Fib retracement · rectangle</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Mod+Alt+H</td>
+<td>Hide / show all drawings</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Delete / Backspace · Esc</td>
+<td>Remove selected drawing · cancel the drawing being placed</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>↑ / ↓</td>
+<td>Move the selected drawing (1 % of the visible price range)</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Shift+↓ · Shift+→</td>
+<td>Replay play/pause · step</td>
+<td>host (<code>replayToggle</code>, <code>replayStep</code>)</td>
+</tr>
+<tr>
+<td>/ · Shift+/</td>
+<td>Indicators · shortcut help</td>
+<td>host (<code>openIndicators</code>, <code>showShortcuts</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Interval options: <code>onInterval(period, chart)</code> replaces <code>chart.setPeriod</code>. A <code>ChartManager</code> host passes
+<code>(p, c) =&gt; mgr.setPeriod(c, p)</code> so interval sync applies; return <code>false</code> to refuse (e.g. a chart locked
+to its timeframe). <code>intervals: [&quot;1m&quot;, &quot;5m&quot;, …]</code> refuses anything else. A refusal shows in the box.
+<code>parseInterval(&quot;60&quot;)</code> → <code>&quot;1h&quot;</code> is exported for hosts' own inputs.</p>
+<p>Rules: one capture-phase <code>keydown</code> listener on <code>window</code>. Keys typed into inputs, selects and textareas
+are ignored, and so is everything while a TickLine dialog is open. A key is <strong>swallowed only when an
+action acted</strong>: Delete with no selection, Esc with nothing being drawn, or a host action with no handler
+all pass through (a host's own Esc still works). A handled key also stops KLineChart's built-in
+Shift+arrow handling. &quot;Mod&quot; is Ctrl, or ⌘ on a Mac; letters are read from <code>KeyboardEvent.code</code>, so
+Option+letter works on a Mac. Not in v1: Undo/Redo (TickLine keeps no history), Alt+C cross line (no
+such tool), typing a symbol to switch, month intervals.</p>
+<p><strong>Sync dimensions</strong> (<code>SyncConfig</code>, D-CM4). Defaults: <code>symbol: false, interval: false</code>, everything else <code>true</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Effect</th>
+<th>Scope</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>symbol</code> / <code>interval</code></td>
+<td>Changing one chart's symbol/period changes all</td>
+<td>whole layout</td>
+</tr>
+<tr>
+<td><code>crosshair</code></td>
+<td>Linked cursor follows the pointer</td>
+<td>same-symbol charts</td>
+</tr>
+<tr>
+<td><code>drawings</code></td>
+<td>Drawings are replicated (create/move/remove)</td>
+<td>same-symbol charts</td>
+</tr>
+<tr>
+<td><code>indicators</code></td>
+<td><code>mgr.addIndicator</code> definitions are replicated (each recomputes on its own TF)</td>
+<td>same-symbol charts</td>
+</tr>
+<tr>
+<td><code>time</code></td>
+<td><strong>Click</strong> a bar → other charts <code>scrollTo</code> that time and show the cursor there</td>
+<td>whole layout</td>
+</tr>
+<tr>
+<td><code>dateRange</code></td>
+<td>Scrolling/zooming one chart applies the same <code>[from,to]</code> window to the others</td>
+<td>whole layout</td>
+</tr>
+</tbody>
+</table></div>
+<p>Rules baked in (ARCHITECTURE.md §6): <strong>timestamp-keyed</strong> (1m and 15m charts sync correctly), <strong>window, not
+zoom</strong>, <strong>echo-suppressed</strong>, and all in the browser (nothing round-trips to a backend). Data is
+deduplicated: N charts on one symbol open <strong>one</strong> upstream <code>subscribe(symbol, &quot;1m&quot;)</code>, and every period is
+derived from it.</p>
+<p>Known gap: date-range sync is reactive only. It doesn't align charts on load or when the flag is switched
+on.</p>
+<hr />
+<h2 id="8-notes-amp-helpers"><a class="anchor" href="#8-notes-amp-helpers">#</a>8. Notes &amp; helpers</h2>
+<h3 id="8-1-live-vs-manual-updates"><a class="anchor" href="#8-1-live-vs-manual-updates">#</a>8.1 Live vs manual updates</h3>
+<p><code>Datafeed.subscribe</code> is the <strong>live path</strong> — TickLine applies each bar. <code>updateData()</code> is only for
+imperative/replay pushes without a subscription.</p>
+<h3 id="8-2-series-desync-is-handled-for-you-tier-2"><a class="anchor" href="#8-2-series-desync-is-handled-for-you-tier-2">#</a>8.2 Series desync is handled for you (Tier 2)</h3>
+<p>The live bar and live series streams are independent, but <code>updateSeries</code> is an <strong>idempotent
+upsert-by-timestamp</strong>: a late/dropped indicator frame self-heals on the next update, and a closed
+bar's <code>confirmed</code> value overwrites the earlier provisional. TickLine never blocks bar rendering.</p>
+<h3 id="8-3-errors"><a class="anchor" href="#8-3-errors">#</a>8.3 Errors</h3>
+<p>Adapter rejections and internal failures surface via <code>setLoading(&quot;error&quot;)</code> <strong>and</strong> an <code>on(&quot;error&quot;)</code>
+event. Full contract in <a href="ARCHITECTURE.html">ARCHITECTURE.md §10</a>:</p>
+<pre><code class="language-ts">chart.on(&quot;error&quot;, (e: TickLineError) =&gt; log(e));
+interface TickLineError {
+  kind: &quot;datafeed&quot; | &quot;series&quot; | &quot;storage&quot; | &quot;internal&quot;;
+  op: string;                         // e.g. &quot;setSymbol/setPeriod&quot;, &quot;getBars(backfill)&quot;, &quot;plotSeries&quot;
+  message: string;
+  cause?: unknown;                    // original adapter error
+  retryable: boolean;                 // transient (network) vs fatal (bad symbol/contract)
+}
+</code></pre>
+<p><strong>Adapters must not throw synchronously.</strong> Return a rejected <code>Promise</code> from <code>getBars</code>. TickLine <strong>never
+retries</strong>; <code>retryable</code> tells you whether to bother. Today two kinds are emitted: <code>datafeed</code> (always
+<code>retryable: true</code>) and <code>series</code>: bad series input (<code>retryable: false</code>) or a failed <code>SeriesSource.request</code> (<code>retryable: true</code>). A <code>getBars</code> failure during scroll-back keeps the existing bars (the error overlay is
+semi-transparent). The next successful <code>setSymbol</code>/<code>setPeriod</code> resets the state to <code>&quot;ready&quot;</code>.
+<strong>Stream drops are the adapter's job:</strong> TickLine cannot see a dead <code>subscribe</code> stream, so detect it in the
+adapter, then resubscribe or surface it yourself.</p>
+<h3 id="8-4-serialize-scope"><a class="anchor" href="#8-4-serialize-scope">#</a>8.4 <code>serialize()</code> scope</h3>
+<p>Returns a <code>LayoutSnapshot</code> = <code>{ version, drawings, panes, seriesSpecs, viewRange, indicators, studies }</code>
+(R-T2, ARCHITECTURE.md §9). <strong>Series and study data are never stored</strong>, only specs / settings;
+<code>restore()</code> re-fetches each saved spec via <code>SeriesSource.request</code>, re-adds built-ins with their params,
+styles and visibility, and re-computes studies — in the order they were added (<code>pos</code>). Trade
+annotations are <strong>not</strong> in the snapshot. <code>restore(snap, { drawings: false, view: false, series: false })</code>
+applies only some parts (QuantPrime keeps drawings per instrument on its backend). Key it per <code>(symbol, period)</code>
+in your <code>Storage</code> if you want per-instrument layouts. TickLine never calls <code>Storage</code> itself: you
+<code>save(key, chart.serialize())</code> on the drawing events and <code>restore()</code> on load (§6.4). The <code>version</code> field
+enables future snapshot migrations.</p>
+<h3 id="8-5-barbuilder-tick-bar"><a class="anchor" href="#8-5-barbuilder-tick-bar">#</a>8.5 <code>BarBuilder</code> (tick → bar)</h3>
+<pre><code class="language-ts">// Single period. Any integer period parses (&quot;17m&quot;). The `timezone` option is accepted but unused.
+// Without `session`: 24h-continuous, UTC-floored buckets (D-T5).
+// With `session`: buckets anchor at the session open (NSE 1h bars at 09:15, 10:15, …).
+// For many periods off one stream, use MultiPeriodAggregator (§8.6).
+const b = new BarBuilder(&quot;5m&quot;, { session: NSE_SESSION });
+const bar = b.push({ ts, price, volume });   // returns the current (updating) bar; rolls at boundary
+b.peek();                                    // the bar being built, or null
+</code></pre>
+<h3 id="8-6-time-amp-aggregation-helpers"><a class="anchor" href="#8-6-time-amp-aggregation-helpers">#</a>8.6 Time &amp; aggregation helpers</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Export</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>periodToMs(p)</code></td>
+<td><code>&quot;&lt;int&gt;&lt;s|m|h|d|w&gt;&quot;</code> → ms (<code>&quot;17m&quot;</code> → 1 020 000). Throws on anything else.</td>
+</tr>
+<tr>
+<td><code>new SessionClock(spec?)</code></td>
+<td>Session-anchored bucketing: <code>bucketOf(ts, periodMs)</code>, <code>closeOf(bucketStart, periodMs)</code> (last bucket truncated at the session close), <code>isOpen(ts)</code>. No spec → UTC floor. DST-safe, Intl only.</td>
+</tr>
+<tr>
+<td><code>new MultiPeriodAggregator(periods, clock?)</code></td>
+<td>One 1m stream → many periods. <code>seed1m(bars)</code>, <code>pushTick(tick)</code> / <code>pushForming1m(bar)</code> → forming bars per period, <code>push1mClose(bar)</code> to reconcile from authoritative 1m, <code>onClose(cb)</code> for confirmed bars, <code>addPeriod(p)</code>.</td>
+</tr>
+<tr>
+<td><code>createSharedDatafeed(base, { session?, seedMs? })</code></td>
+<td>Wraps a <code>Datafeed</code> so N charts on one symbol share one upstream 1m <code>subscribe</code>, with every period derived from it. <code>getBars</code> and <code>getRange</code> pass through. Used by <code>ChartManager</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="9-compatibility"><a class="anchor" href="#9-compatibility">#</a>9. Compatibility</h2>
+<ul>
+<li><strong>KLineChart</strong>: peer dependency, pinned <code>9.8.12</code> (v1). Install it next to the npm build. Only the
+standalone bundle and the Jupyter widget bundle it.</li>
+<li><strong>Frameworks</strong>: neutral core + <code>tickline/react</code> wrapper. Vue/Svelte wrappers are community/roadmap.</li>
+<li><strong>Module</strong>: ESM + CJS. TypeScript types shipped. Plus <code>tickline/standalone</code>, an IIFE bundle with
+klinecharts inlined (global <code>TickLine</code>).</li>
+<li><strong>License</strong>: see <code>LICENSE</code>. KLineChart is Apache-2.0; attribution is in <code>NOTICE</code> (it matters for the
+standalone and widget bundles, which include it).</li>
+</ul>
+<h3 id="context-menus-ui-contextmenu-ts"><a class="anchor" href="#context-menus-ui-contextmenu-ts">#</a>Context menus (<code>ui/ContextMenu.ts</code>)</h3>
+<p><code>attachContextMenu(chart, { theme?, onSettings?, onObjectTree?, extraItems? })</code> gives a chart TradingView's right-click menus: on a drawing (caught via the overlay's <code>onRightClick</code>, which also stops v9's default of <strong>removing</strong> the overlay) → <code>objectMenuItems</code> (Settings… · Clone · Lock · Hide · Remove); elsewhere → <code>chartMenuItems</code> (Reset chart view · Copy price at the pointer · Lock / Hide / Remove all drawings · Remove all indicators · Object tree… · host extras). Legend rows and Object tree rows open <code>objectMenuItems</code> too. <code>openMenu(items, x, y)</code> shows any <code>MenuItem[]</code> (Esc / outside press / scroll closes; arrow keys move). Helpers on <code>ChartController</code>: <code>takeRightClickedDrawing()</code>, <code>priceAt(x, y)</code>. The crosshair's x-axis time label leads with the weekday (<code>customApi.formatDate</code>).</p>
+
+<p class="src">Generated from <code>TickLine/kb/API.md</code> by <code>md2html.py</code> (skill <code>docs-diagrams:md-to-html</code>). Edit the Markdown and re-run; don't edit this file.</p>
+</main>
+</div>
+
+</body></html>

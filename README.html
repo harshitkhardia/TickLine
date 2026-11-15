@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TickLine</title>
+<style>
+:root{--bg:#120d0a;--panel:#1b140f;--card:#2a1f17;--line:#4a392b;--accent:#f6c48f;--accent2:#e0a96d;
+  --fg:#ffffff;--fg2:#f1e6da;--muted:#c9b8a6;--code:#211812;--link:#7dd3fc;
+  --note:#7dd3fc;--tip:#4ade80;--important:#c084fc;--warning:#fbbf24;--caution:#f87171;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--fg2);
+  font-family:'Segoe UI Variable Text','Segoe UI Variable Display','Segoe UI','Aptos','Plus Jakarta Sans','Inter','Outfit',system-ui,-apple-system,sans-serif;
+  font-size:16px;line-height:1.65}
+.top{position:sticky;top:0;z-index:5;display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:12px 24px;
+  background:rgba(18,13,10,.9);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.brand{font-weight:700;color:var(--accent);letter-spacing:.06em;text-transform:uppercase;font-size:12px;margin-right:12px}
+.tab{color:var(--fg2);text-decoration:none;padding:6px 14px;border:1px solid var(--line);border-radius:999px;font-size:14px;transition:all .15s}
+.tab:hover{border-color:var(--accent);color:var(--fg)}
+.tab.on{background:var(--card);border-color:var(--accent);color:var(--fg);font-weight:600}
+.tab.ext,.tab.dir{border-style:dashed}
+.tab.up{color:var(--muted)}
+.wrap{display:grid;grid-template-columns:250px minmax(0,1fr);gap:40px;max-width:1300px;margin:0 auto;padding:32px 24px 80px}
+aside{position:sticky;top:80px;align-self:start;display:flex;flex-direction:column;gap:2px;max-height:calc(100vh - 100px);overflow:auto}
+aside a{color:var(--muted);text-decoration:none;font-size:13.5px;padding:6px 10px;border-left:2px solid var(--line);line-height:1.35}
+aside a.l3{padding-left:22px;font-size:13px}
+aside a:hover,aside a.on{color:var(--fg);border-left-color:var(--accent)}
+.side-h{margin:18px 0 4px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+main{min-width:0}
+h1{font-family:'Segoe UI Variable Display','Segoe UI',system-ui,sans-serif;color:var(--fg);font-size:34px;line-height:1.2;margin:0 0 18px;letter-spacing:-.01em;text-wrap:balance}
+h2{color:var(--fg);font-size:23px;margin:44px 0 14px;padding-top:18px;border-top:1px solid var(--line);position:relative;text-wrap:balance}
+h3{color:var(--accent);font-size:18px;margin:28px 0 10px;position:relative}
+h4{color:var(--fg);font-size:16px;margin:22px 0 8px}
+.anchor{position:absolute;left:-22px;color:var(--line);text-decoration:none;opacity:0;transition:opacity .15s}
+h2:hover .anchor,h3:hover .anchor{opacity:1}
+a{color:var(--link)}
+p,li{color:var(--fg2)}
+strong{color:var(--fg)}
+img{max-width:100%;border-radius:8px}
+hr{border:0;border-top:1px solid var(--line);margin:32px 0}
+code{font-family:'Cascadia Code','Cascadia Mono',Consolas,monospace;font-size:.88em;background:var(--code);border:1px solid var(--line);
+  border-radius:6px;padding:1px 6px;color:var(--accent)}
+pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:16px;overflow:auto}
+pre code{background:none;border:0;padding:0;color:var(--fg2)}
+blockquote{margin:0 0 20px;padding:14px 18px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px}
+blockquote p{margin:0 0 6px}blockquote p:last-child{margin:0}
+.callout.note{border-left-color:var(--note)}.callout.tip{border-left-color:var(--tip)}.callout.important{border-left-color:var(--important)}
+.callout.warning{border-left-color:var(--warning)}.callout.caution{border-left-color:var(--caution)}
+.ctag{display:block;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
+.note .ctag{color:var(--note)}.tip .ctag{color:var(--tip)}.important .ctag{color:var(--important)}.warning .ctag{color:var(--warning)}.caution .ctag{color:var(--caution)}
+.table-wrap{overflow-x:auto;margin:16px 0 22px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-numeric:tabular-nums}
+th{background:var(--card);color:var(--fg);text-align:left;font-weight:600;padding:10px 14px;border-bottom:1px solid var(--accent2)}
+td{padding:9px 14px;border-top:1px solid var(--line);vertical-align:top}
+tr:hover td{background:rgba(246,196,143,.05)}
+.fm{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0 0 24px;padding:14px 18px;background:var(--panel);border:1px solid var(--line);border-radius:12px;font-size:14px}
+.fm dt{color:var(--accent);font-weight:600}.fm dd{margin:0;color:var(--fg2);min-width:0;overflow-wrap:anywhere}
+.chip{display:inline-block;margin:0 6px 4px 0;padding:1px 9px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:13px}
+.diagram{margin:20px 0;padding:18px;background:var(--bg);border:1px solid var(--line);border-radius:12px;overflow-x:auto;
+  box-shadow:0 0 0 1px rgba(246,196,143,.05),0 8px 30px rgba(0,0,0,.35)}
+.diagram pre.mermaid{margin:0;border:0;background:none;display:flex;justify-content:center;color:transparent}
+.diagram pre.mermaid[data-processed]{color:inherit}
+.src{margin-top:56px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+@media (max-width:860px){
+  .wrap{grid-template-columns:1fr;gap:16px;padding:20px 16px 60px}
+  aside{position:static;max-height:none;flex-direction:row;flex-wrap:wrap;gap:6px}
+  aside a{border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+  .top{padding:10px 16px}
+  h1{font-size:27px}
+}
+</style>
+</head><body>
+<nav class="top"><span class="brand">TickLine</span><a class="tab on" href="README.md">README</a><a class="tab dir" href="demo/README.md">demo/ ▸</a><a class="tab dir" href="kb/OVERVIEW.md">kb/ ▸</a><a class="tab dir" href="python/README.md">python/ ▸</a></nav>
+<div class="wrap">
+<aside><a class="l2" href="#live-demo">Live demo</a><a class="l2" href="#features">Features</a><a class="l2" href="#multi-chart-grid-multi-timeframe-and-sync">Multi-chart grid, multi-timeframe and sync</a><a class="l3" href="#layouts">Layouts</a><a class="l3" href="#multi-timeframe-from-one-stream">Multi-timeframe from one stream</a><a class="l3" href="#sync-options">Sync options</a><a class="l2" href="#install">Install</a><a class="l2" href="#quick-start">Quick start</a><a class="l2" href="#run-the-demo-locally">Run the demo locally</a><a class="l2" href="#docs">Docs</a><a class="l2" href="#build-and-test">Build and test</a><a class="l2" href="#license">License</a></aside>
+<main>
+<p>&lt;div align=&quot;center&quot;&gt;</p>
+<h1>TickLine</h1>
+<p><strong>A TypeScript charting library for trading apps and backtests, built on <a href="https://github.com/klinecharts/KLineChart">KLineChart</a>.</strong></p>
+<p>Plug in your data through adapters, drive the chart from code, and review backtests with bar replay
+in the browser, in React or in Jupyter.</p>
+<p><a href="https://harshitkhardia.github.io/TickLine/"><img src="https://img.shields.io/badge/demo-live-8b5cf6?style=for-the-badge" alt="Live demo" /></a>
+<a href="kb/PROGRESS.html"><img src="https://img.shields.io/badge/tests-195%20passing-26a69a?style=for-the-badge" alt="Tests" /></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=for-the-badge" alt="License: MIT" /></a>
+<a href="tsconfig.json"><img src="https://img.shields.io/badge/TypeScript-strict-3178c6?style=for-the-badge&amp;logo=typescript&amp;logoColor=white" alt="TypeScript" /></a></p>
+<p><strong><a href="https://harshitkhardia.github.io/TickLine/">▶ Try the live demo</a></strong> ·
+<a href="https://harshitkhardia.github.io/TickLine/backtest.html?trade=6">Backtest replay</a> ·
+<a href="https://harshitkhardia.github.io/TickLine/grid.html">Multi-chart grid</a> ·
+<a href="kb/API.html">API docs</a></p>
+<p>&lt;a href=&quot;https://harshitkhardia.github.io/TickLine/&quot;&gt;&lt;img src=&quot;docs/images/index.png&quot; alt=&quot;TickLine single chart with EMA 20/50 and a volume pane&quot; width=&quot;100%&quot;&gt;&lt;/a&gt;</p>
+<p>&lt;/div&gt;</p>
+<h2 id="live-demo"><a class="anchor" href="#live-demo">#</a>Live demo</h2>
+<p>The demo runs fully in your browser on generated market data. There's no backend and nothing to sign up for.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><a href="https://harshitkhardia.github.io/TickLine/">Single chart</a></strong>&lt;br&gt;Switch symbols and timeframes, toggle EMA and volume, draw trend lines and rectangles. Drawings are saved in your browser.</td>
+<td><strong><a href="https://harshitkhardia.github.io/TickLine/backtest.html?trade=6">Backtest replay</a></strong>&lt;br&gt;Trade markers, position boxes with SL/TP and R-multiple, PDH/PDL levels. Press <strong>Replay</strong> and ▶ to play bars forward, and use ◀ trade ▶ to jump between trades.</td>
+</tr>
+<tr>
+<td>&lt;a href=&quot;https://harshitkhardia.github.io/TickLine/backtest.html?trade=6&quot;&gt;&lt;img src=&quot;docs/images/backtest.png&quot; alt=&quot;Backtest viewer showing a long trade with stop, target and exit&quot;&gt;&lt;/a&gt;</td>
+<td>&lt;a href=&quot;https://harshitkhardia.github.io/TickLine/grid.html&quot;&gt;&lt;img src=&quot;docs/images/grid.png&quot; alt=&quot;2x2 multi-chart grid with synced crosshair&quot;&gt;&lt;/a&gt;</td>
+</tr>
+<tr>
+<td></td>
+<td><strong><a href="https://harshitkhardia.github.io/TickLine/grid.html">Multi-chart grid</a></strong>&lt;br&gt;Up to 9 charts in one layout, each with its own symbol and timeframe. Choose what they share (symbol, interval, crosshair, drawings, indicators, time, date range), then save and load the layout.</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote class="callout tip"><p><span class="ctag">Tip</span>Add <code>?trade=N</code> to the backtest link to open on a specific trade, for example
+<a href="https://harshitkhardia.github.io/TickLine/backtest.html?trade=12"><code>backtest.html?trade=12</code></a>.</p>
+</blockquote>
+<h2 id="features"><a class="anchor" href="#features">#</a>Features</h2>
+<ul>
+<li><strong>Bring your own data.</strong> Implement a small <code>Datafeed</code> (history plus optional live ticks) and TickLine handles
+paging, scroll-back loading and tick-to-bar building (<code>BarBuilder</code>).</li>
+<li><strong>Indicators.</strong> KLineChart built-ins (EMA, MA, VOL, RSI, MACD and more) need no backend. Your own computed
+series can also be plotted.</li>
+<li><strong>Drawings.</strong> Trend lines, horizontal and vertical lines, rectangles and more, with save and restore.</li>
+<li><strong>Backtest toolkit.</strong> Buy/sell markers, TradingView-style long/short position boxes, level lines, and bar
+replay with speed control and trade-by-trade navigation.</li>
+<li><strong>Multi-chart grids.</strong> <code>ChartManager</code> with 13 TradingView-style layouts (1 to 9 charts) and 8 independent sync options. See <a href="#multi-chart-grid-multi-timeframe-and-sync">below</a>.</li>
+<li><strong>Multi-timeframe.</strong> Each symbol is streamed once at 1m and every higher timeframe is built from it,
+including odd ones like <code>3m</code>, <code>10m</code> or <code>17m</code>.</li>
+<li><strong>Runs in many places.</strong> Plain TypeScript, a React component, a standalone <code>&lt;script&gt;</code> build, and a Jupyter widget.</li>
+<li><strong>Themes and time zones.</strong> Dark and light themes. Bars stay in UTC and are displayed in any time zone.</li>
+</ul>
+<h2 id="multi-chart-grid-multi-timeframe-and-sync"><a class="anchor" href="#multi-chart-grid-multi-timeframe-and-sync">#</a>Multi-chart grid, multi-timeframe and sync</h2>
+<p>This works like TradingView's chart layouts. You put several charts in one window, give each its own symbol
+and timeframe, and choose what they share. A typical setup is NIFTY 1m, NIFTY 5m, BANKNIFTY 1m and BANKNIFTY 5m
+in a 2×2 grid.</p>
+<p>&lt;a href=&quot;https://harshitkhardia.github.io/TickLine/grid.html&quot;&gt;&lt;img src=&quot;docs/images/grid.png&quot; alt=&quot;2x2 grid: NIFTY and BANKNIFTY on 1m and 5m&quot; width=&quot;100%&quot;&gt;&lt;/a&gt;</p>
+<h3 id="layouts"><a class="anchor" href="#layouts">#</a>Layouts</h3>
+<p>There are 13 built-in templates (<code>LAYOUTS</code>), the same arrangements as TradingView's layout picker. You can
+also pass your own.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Charts</th>
+<th>Layouts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>1</code> single</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>2h</code> side by side · <code>2v</code> stacked</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>3h</code> three columns · <code>1L2R</code> one left, two right · <code>1T2B</code> one top, two below</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>2x2</code> · <code>4h</code> four columns · <code>1T3B</code> one top, three below</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>3x2</code> · <code>2x3</code></td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>4x2</code></td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>3x3</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Any chart can be maximized to fill the grid and restored again. The whole grid (layout, active chart, sync
+settings, and each chart's drawings and indicators) saves to a <code>GridSnapshot</code> and restores from it.</p>
+<h3 id="multi-timeframe-from-one-stream"><a class="anchor" href="#multi-timeframe-from-one-stream">#</a>Multi-timeframe from one stream</h3>
+<ul>
+<li><strong>One subscription per symbol.</strong> The grid asks your datafeed for 1m bars once per symbol and builds 5m, 15m,
+1h and so on in the browser. The 2×2 above opens 2 live subscriptions, not 4.</li>
+<li><strong>Any whole-minute timeframe.</strong> <code>1m</code>, <code>3m</code>, <code>10m</code>, <code>17m</code>, <code>75m</code> and so on. Type it into a chart's interval box.</li>
+<li><strong>Bars line up with the market open.</strong> Give a <code>SessionSpec</code> (for example NSE 09:15–15:30 IST) and every
+timeframe starts its bars at 09:15, with the last bar cut short at the close. A 15m chart shows 09:15, 09:30, …
+and never a bar that straddles the open. Without a session, bars use plain UTC boundaries, which suits 24h
+markets like crypto.</li>
+<li><strong>Fast live candles that end up correct.</strong> The forming candle moves with every tick. When it closes, it is
+rebuilt from the closed 1m bars, so its volume and OHLC match what your broker reports.</li>
+</ul>
+<h3 id="sync-options"><a class="anchor" href="#sync-options">#</a>Sync options</h3>
+<p>Each option can be switched on or off independently, at any time, with <code>manager.setSync({...})</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>What it does</th>
+<th>Applies to</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>symbol</code></td>
+<td>Change the symbol on one chart and all charts follow.</td>
+<td>whole grid</td>
+<td>off</td>
+</tr>
+<tr>
+<td><code>interval</code></td>
+<td>Change the timeframe on one chart and all charts follow.</td>
+<td>whole grid</td>
+<td>off</td>
+</tr>
+<tr>
+<td><code>crosshair</code></td>
+<td>Move the mouse on one chart and the same time and price show as a linked crosshair on the others.</td>
+<td>charts with the <strong>same symbol</strong></td>
+<td>on</td>
+</tr>
+<tr>
+<td><code>timeCursor</code></td>
+<td>Show a time-only line on the charts that aren't following the crosshair (other symbols).</td>
+<td>whole grid</td>
+<td>off</td>
+</tr>
+<tr>
+<td><code>drawings</code></td>
+<td>A trend line drawn on NIFTY 1m also appears on NIFTY 5m. Moving or deleting it updates every copy.</td>
+<td>charts with the <strong>same symbol</strong></td>
+<td>on</td>
+</tr>
+<tr>
+<td><code>indicators</code></td>
+<td>Adding EMA 20 on one chart adds it to the others. Each chart computes it on its own timeframe.</td>
+<td>charts with the <strong>same symbol</strong></td>
+<td>on</td>
+</tr>
+<tr>
+<td><code>time</code></td>
+<td>Click a time on one chart and every other chart scrolls to that moment.</td>
+<td>whole grid</td>
+<td>on</td>
+</tr>
+<tr>
+<td><code>dateRange</code></td>
+<td>All charts show the same time window. A 1m and a 5m chart cover the same hours at different bar widths.</td>
+<td>whole grid</td>
+<td>on</td>
+</tr>
+</tbody>
+</table></div>
+<p>Crosshair, drawings and indicators only sync between charts of the same symbol, because NIFTY's price levels
+mean nothing on a BANKNIFTY chart. Charts with different symbols can still be linked by time and date range.
+If a synced time is off-screen on another chart, that chart shows a small pill (for example <code>◀ 13 May 09:40</code>),
+and clicking it brings that time into view.</p>
+<pre><code class="language-ts">import { ChartManager, LAYOUTS, layoutGridStyle } from &quot;tickline&quot;;
+
+const manager = new ChartManager({
+  datafeed: myDatafeed,
+  layout: &quot;2x2&quot;,
+  timezone: &quot;Asia/Kolkata&quot;,
+  session: () =&gt; ({ tz: &quot;Asia/Kolkata&quot;, sessions: [{ start: &quot;09:15&quot;, end: &quot;15:30&quot; }] }),
+  sync: { crosshair: true, drawings: true, indicators: true, time: true, dateRange: true },
+});
+
+// You own the DOM: tile your container with CSS grid from the template.
+Object.assign(gridEl.style, { display: &quot;grid&quot;, ...layoutGridStyle(LAYOUTS.find((t) =&gt; t.id === &quot;2x2&quot;)!) });
+
+manager.addChart(cellA, { symbol: &quot;NIFTY&quot;, period: &quot;1m&quot; });
+manager.addChart(cellB, { symbol: &quot;NIFTY&quot;, period: &quot;5m&quot; });
+manager.addChart(cellC, { symbol: &quot;BANKNIFTY&quot;, period: &quot;1m&quot; });
+manager.addChart(cellD, { symbol: &quot;BANKNIFTY&quot;, period: &quot;5m&quot; });
+
+manager.setSync({ interval: true });              // now every chart follows one timeframe
+const saved = manager.serializeLayout();          // store it anywhere, restore later
+</code></pre>
+<p>Bar replay works across the grid too. <code>attachReplayToManager</code> steps every chart together, one bar of the
+active chart at a time. The full design is in <a href="kb/CHARTMANAGER.html">kb/CHARTMANAGER.md</a>.</p>
+<h2 id="install"><a class="anchor" href="#install">#</a>Install</h2>
+<pre><code class="language-bash">npm install tickline klinecharts@9.8.12
+</code></pre>
+<h2 id="quick-start"><a class="anchor" href="#quick-start">#</a>Quick start</h2>
+<pre><code class="language-ts">import { createChart } from &quot;tickline&quot;;
+
+const chart = createChart(document.getElementById(&quot;chart&quot;)!, {
+  timezone: &quot;Asia/Kolkata&quot;,   // display only; bars stay UTC (default &quot;UTC&quot;)
+  datafeed: myDatafeed,        // required
+  theme: &quot;dark&quot;,
+});
+
+await chart.setSymbol(&quot;NIFTY&quot;);
+await chart.setPeriod(&quot;5m&quot;);
+chart.addIndicator(&quot;EMA&quot;, &quot;main&quot;, [20, 50]); // Tier-1 built-in, no backend
+</code></pre>
+<p>&lt;details&gt;
+&lt;summary&gt;&lt;b&gt;Write a datafeed&lt;/b&gt; (the only thing you have to provide)&lt;/summary&gt;</p>
+<pre><code class="language-ts">import type { Datafeed } from &quot;tickline&quot;;
+
+const myDatafeed: Datafeed = {
+  async getBars(symbol, period, from, to) {
+    const res = await fetch(`/api/bars?symbol=${symbol}&amp;period=${period}&amp;from=${from}&amp;to=${to}`);
+    return res.json(); // [{ ts, open, high, low, close, volume }] with ts in UTC ms
+  },
+  subscribe(symbol, period, onBar) {
+    const ws = new WebSocket(`/ws/${symbol}/${period}`);
+    ws.onmessage = (e) =&gt; onBar(JSON.parse(e.data));
+    return () =&gt; ws.close(); // unsubscribe
+  },
+};
+</code></pre>
+<p>See <a href="kb/API.html">kb/API.md</a> for the full interface and <a href="demo/src/adapters/MockDatafeed.ts">demo/src/adapters/MockDatafeed.ts</a> for a working example.</p>
+<p>&lt;/details&gt;</p>
+<p><strong>Backtest viewer with bar replay</strong></p>
+<pre><code class="language-ts">import { BacktestView } from &quot;tickline&quot;;
+
+new BacktestView(el, { bars, markers, positions, levels, title: &quot;NIFTY 1m&quot;, timezone: &quot;Asia/Kolkata&quot; });
+</code></pre>
+<p><strong>Jupyter</strong></p>
+<pre><code class="language-python">from tickline_widget import TickLineChart
+TickLineChart(bars_df, trades=stats[&quot;_trades&quot;], timezone=&quot;Asia/Kolkata&quot;).replay()
+</code></pre>
+<p>See <a href="python/README.html">python/README.md</a>.</p>
+<p><strong>React</strong></p>
+<pre><code class="language-tsx">import { TickLineChart } from &quot;tickline/react&quot;;
+
+&lt;TickLineChart datafeed={myDatafeed} timezone=&quot;Asia/Kolkata&quot; onReady={(c) =&gt; c.setSymbol(&quot;NIFTY&quot;)} /&gt;
+</code></pre>
+<p><strong>Plain <code>&lt;script&gt;</code> tag</strong></p>
+<pre><code class="language-html">&lt;script src=&quot;dist/standalone/tickline.global.js&quot;&gt;&lt;/script&gt; &lt;!-- klinecharts is bundled in --&gt;
+&lt;script&gt;
+  const chart = TickLine.createChart(document.getElementById(&quot;chart&quot;), { datafeed: myDatafeed });
+&lt;/script&gt;
+</code></pre>
+<h2 id="run-the-demo-locally"><a class="anchor" href="#run-the-demo-locally">#</a>Run the demo locally</h2>
+<pre><code class="language-bash">git clone https://github.com/harshitkhardia/TickLine.git
+cd TickLine &amp;&amp; npm install
+cd demo &amp;&amp; npm install
+npm run demo:mock       # single chart  → http://localhost:5173
+npm run demo:grid       # multi-chart grid
+npm run demo:backtest   # backtest viewer with replay
+</code></pre>
+<p>The demo uses the library source directly, so edits in <code>src/</code> reload instantly. See <a href="demo/README.html">demo/README.md</a>.</p>
+<h2 id="docs"><a class="anchor" href="#docs">#</a>Docs</h2>
+<blockquote class="callout tip"><p><span class="ctag">Tip</span><strong>New here?</strong> Read <a href="kb/OVERVIEW.html">OVERVIEW</a> and then the <a href="kb/glossary.html">glossary</a>. Those two cover enough to explain TickLine to someone else.</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Doc</th>
+<th>Read it to…</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="kb/OVERVIEW.html">OVERVIEW</a></td>
+<td>Get TickLine in one page: the parts, one chart from start to finish, the rules.</td>
+</tr>
+<tr>
+<td><a href="kb/glossary.html">glossary</a></td>
+<td>Look up a name, especially the different datafeeds and bar builders.</td>
+</tr>
+<tr>
+<td><a href="kb/ARCHITECTURE.html">ARCHITECTURE</a></td>
+<td>See the full design: adapters, indicator tiers, drawings, sync, how errors are handled.</td>
+</tr>
+<tr>
+<td><a href="kb/API.html">API</a></td>
+<td>Look up a method or type, with copy-paste examples.</td>
+</tr>
+<tr>
+<td><a href="kb/CHARTMANAGER.html">CHARTMANAGER</a></td>
+<td>Work on multi-chart grids and sync.</td>
+</tr>
+<tr>
+<td><a href="kb/KLINECHART_MAPPING.html">KLINECHART_MAPPING</a></td>
+<td>See how each method maps to KLineChart v9.</td>
+</tr>
+<tr>
+<td><a href="kb/DECISIONS.html">DECISIONS</a></td>
+<td>Find the design rule that applies and the open questions.</td>
+</tr>
+<tr>
+<td><a href="kb/PROGRESS.html">PROGRESS</a></td>
+<td>See the commands, what's done and what's next.</td>
+</tr>
+<tr>
+<td><a href="kb/bugs.html">bugs</a></td>
+<td>See known bugs.</td>
+</tr>
+<tr>
+<td><a href="kb/integrations/quantprime.html">integrations/quantprime</a></td>
+<td>Plug TickLine into QuantPrime.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Old research (the original multi-language spike and library comparisons) is in <a href="kb/archive/">kb/archive/</a>.</p>
+<h2 id="build-and-test"><a class="anchor" href="#build-and-test">#</a>Build and test</h2>
+<pre><code class="language-bash">npm install
+npm run build      # dist/ (ESM+CJS+d.ts), dist/standalone/ (IIFE, klinecharts inlined),
+                   # python/tickline_widget/static/widget.js (Jupyter front-end)
+npm run typecheck
+npm test
+</code></pre>
+<h2 id="license"><a class="anchor" href="#license">#</a>License</h2>
+<p>MIT (<a href="LICENSE">LICENSE</a>). KLineChart is a peer dependency (Apache-2.0). See <a href="NOTICE">NOTICE</a>.</p>
+
+<p class="src">Generated from <code>TickLine/README.md</code> by <code>md2html.py</code> (skill <code>docs-diagrams:md-to-html</code>). Edit the Markdown and re-run; don't edit this file.</p>
+</main>
+</div>
+
+</body></html>

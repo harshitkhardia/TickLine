@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TickLine — Known Architectural Issues, Bugs &amp; Technical Debt</title>
+<style>
+:root{--bg:#120d0a;--panel:#1b140f;--card:#2a1f17;--line:#4a392b;--accent:#f6c48f;--accent2:#e0a96d;
+  --fg:#ffffff;--fg2:#f1e6da;--muted:#c9b8a6;--code:#211812;--link:#7dd3fc;
+  --note:#7dd3fc;--tip:#4ade80;--important:#c084fc;--warning:#fbbf24;--caution:#f87171;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--fg2);
+  font-family:'Segoe UI Variable Text','Segoe UI Variable Display','Segoe UI','Aptos','Plus Jakarta Sans','Inter','Outfit',system-ui,-apple-system,sans-serif;
+  font-size:16px;line-height:1.65}
+.top{position:sticky;top:0;z-index:5;display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:12px 24px;
+  background:rgba(18,13,10,.9);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.brand{font-weight:700;color:var(--accent);letter-spacing:.06em;text-transform:uppercase;font-size:12px;margin-right:12px}
+.tab{color:var(--fg2);text-decoration:none;padding:6px 14px;border:1px solid var(--line);border-radius:999px;font-size:14px;transition:all .15s}
+.tab:hover{border-color:var(--accent);color:var(--fg)}
+.tab.on{background:var(--card);border-color:var(--accent);color:var(--fg);font-weight:600}
+.tab.ext,.tab.dir{border-style:dashed}
+.tab.up{color:var(--muted)}
+.wrap{display:grid;grid-template-columns:250px minmax(0,1fr);gap:40px;max-width:1300px;margin:0 auto;padding:32px 24px 80px}
+aside{position:sticky;top:80px;align-self:start;display:flex;flex-direction:column;gap:2px;max-height:calc(100vh - 100px);overflow:auto}
+aside a{color:var(--muted);text-decoration:none;font-size:13.5px;padding:6px 10px;border-left:2px solid var(--line);line-height:1.35}
+aside a.l3{padding-left:22px;font-size:13px}
+aside a:hover,aside a.on{color:var(--fg);border-left-color:var(--accent)}
+.side-h{margin:18px 0 4px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+main{min-width:0}
+h1{font-family:'Segoe UI Variable Display','Segoe UI',system-ui,sans-serif;color:var(--fg);font-size:34px;line-height:1.2;margin:0 0 18px;letter-spacing:-.01em;text-wrap:balance}
+h2{color:var(--fg);font-size:23px;margin:44px 0 14px;padding-top:18px;border-top:1px solid var(--line);position:relative;text-wrap:balance}
+h3{color:var(--accent);font-size:18px;margin:28px 0 10px;position:relative}
+h4{color:var(--fg);font-size:16px;margin:22px 0 8px}
+.anchor{position:absolute;left:-22px;color:var(--line);text-decoration:none;opacity:0;transition:opacity .15s}
+h2:hover .anchor,h3:hover .anchor{opacity:1}
+a{color:var(--link)}
+p,li{color:var(--fg2)}
+strong{color:var(--fg)}
+img{max-width:100%;border-radius:8px}
+hr{border:0;border-top:1px solid var(--line);margin:32px 0}
+code{font-family:'Cascadia Code','Cascadia Mono',Consolas,monospace;font-size:.88em;background:var(--code);border:1px solid var(--line);
+  border-radius:6px;padding:1px 6px;color:var(--accent)}
+pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:16px;overflow:auto}
+pre code{background:none;border:0;padding:0;color:var(--fg2)}
+blockquote{margin:0 0 20px;padding:14px 18px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px}
+blockquote p{margin:0 0 6px}blockquote p:last-child{margin:0}
+.callout.note{border-left-color:var(--note)}.callout.tip{border-left-color:var(--tip)}.callout.important{border-left-color:var(--important)}
+.callout.warning{border-left-color:var(--warning)}.callout.caution{border-left-color:var(--caution)}
+.ctag{display:block;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
+.note .ctag{color:var(--note)}.tip .ctag{color:var(--tip)}.important .ctag{color:var(--important)}.warning .ctag{color:var(--warning)}.caution .ctag{color:var(--caution)}
+.table-wrap{overflow-x:auto;margin:16px 0 22px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-numeric:tabular-nums}
+th{background:var(--card);color:var(--fg);text-align:left;font-weight:600;padding:10px 14px;border-bottom:1px solid var(--accent2)}
+td{padding:9px 14px;border-top:1px solid var(--line);vertical-align:top}
+tr:hover td{background:rgba(246,196,143,.05)}
+.fm{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0 0 24px;padding:14px 18px;background:var(--panel);border:1px solid var(--line);border-radius:12px;font-size:14px}
+.fm dt{color:var(--accent);font-weight:600}.fm dd{margin:0;color:var(--fg2);min-width:0;overflow-wrap:anywhere}
+.chip{display:inline-block;margin:0 6px 4px 0;padding:1px 9px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:13px}
+.diagram{margin:20px 0;padding:18px;background:var(--bg);border:1px solid var(--line);border-radius:12px;overflow-x:auto;
+  box-shadow:0 0 0 1px rgba(246,196,143,.05),0 8px 30px rgba(0,0,0,.35)}
+.diagram pre.mermaid{margin:0;border:0;background:none;display:flex;justify-content:center;color:transparent}
+.diagram pre.mermaid[data-processed]{color:inherit}
+.src{margin-top:56px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+@media (max-width:860px){
+  .wrap{grid-template-columns:1fr;gap:16px;padding:20px 16px 60px}
+  aside{position:static;max-height:none;flex-direction:row;flex-wrap:wrap;gap:6px}
+  aside a{border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+  .top{padding:10px 16px}
+  h1{font-size:27px}
+}
+</style>
+</head><body>
+<nav class="top"><span class="brand">TickLine</span><a class="tab up" href="../OVERVIEW.md">↑ kb</a><a class="tab" href="README.md">README</a><a class="tab on" href="bugs-audit-2026-10-04.md">Bugs audit 2026 10 04</a><a class="tab" href="chart_library_analysis.md">Chart library analysis</a><a class="tab" href="inputs_from_gemini.md">Inputs from gemini</a><a class="tab" href="other_analysis.md">Other analysis</a><a class="tab" href="PROGRESS-2026-10-04.md">PROGRESS 2026 10 04</a><a class="tab" href="spike.md">Spike</a></nav>
+<div class="wrap">
+<aside><a class="l2" href="#resolution-status-2026-10-04">Resolution status (2026-10-04)</a><a class="l2" href="#priority-severity-matrix">Priority Severity Matrix</a><a class="l2" href="#detailed-bug-descriptions-amp-remediation-plans">Detailed Bug Descriptions &amp; Remediation Plans</a><a class="l3" href="#bug-01-setvisiblerange-window-miscalculation-amp-inverse-anc">BUG-01: setVisibleRange Window Miscalculation &amp; Inverse Anchor</a><a class="l3" href="#bug-02-hardcoded-window-7-day-lookback-across-all-timeframes">BUG-02: Hardcoded WINDOW = 7 * DAY Lookback Across All Timeframes</a><a class="l3" href="#bug-03-dead-live-websocket-state-after-scrolling-history">BUG-03: Dead Live WebSocket State After Scrolling History</a><a class="l3" href="#bug-04-shareddatafeed-historical-seed-fails-on-date-now-amp-">BUG-04: SharedDatafeed Historical Seed Fails on Date.now() &amp; 2h Truncation</a><a class="l3" href="#bug-05-barbuilder-timestamp-misalignment-on-nse-1h-30m-candl">BUG-05: BarBuilder Timestamp Misalignment on NSE 1h / 30m Candles</a><a class="l3" href="#bug-06-indicator-sync-asymmetry-in-chartmanager-add-vs-remov">BUG-06: Indicator Sync Asymmetry in ChartManager (Add vs Remove)</a><a class="l3" href="#bug-07-fragile-60ms-magic-timer-in-synccontroller-daterange-">BUG-07: Fragile 60ms Magic Timer in SyncController DateRange Sync</a><a class="l3" href="#bug-08-tradelayer-forming-bar-marker-anchor-freezing">BUG-08: TradeLayer Forming-Bar Marker Anchor Freezing</a><a class="l3" href="#bug-09-synchronous-throw-on-tier-2-stubs-plotseries-movepane">BUG-09: Synchronous Throw on Tier-2 Stubs (plotSeries / movePaneSeries)</a></aside>
+<main>
+<h1>TickLine — Known Architectural Issues, Bugs &amp; Technical Debt</h1>
+<blockquote>
+<p><strong>Status:</strong> Active audit (2026-10-04)<br />
+<strong>Scope:</strong> Audited against <code>src/</code> implementation, <code>kb/</code> design specifications, and integration with <code>QuantPrime</code> / KLineChart v9.8.12.</p>
+</blockquote>
+<blockquote>
+<p><strong>Archived copy.</strong> This is the original audit with its remediation plans. All nine bugs are fixed; the
+fixes sometimes differ from the plans below. Current list: <a href="../bugs.html">../bugs.md</a>. Line references are
+from before the fixes.</p>
+</blockquote>
+<hr />
+<h2 id="resolution-status-2026-10-04"><a class="anchor" href="#resolution-status-2026-10-04">#</a>Resolution status (2026-10-04)</h2>
+<p>All nine fixed; regression tests in <code>src/__tests__/bugfixes.test.ts</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BUG-01</td>
+<td><code>setVisibleRange</code> pins <code>to</code> at the right edge via <code>scrollToDataIndex</code> and sizes bars from <strong>loaded</strong> bars in the window (wall-clock fallback only when the window isn't loaded). <strong>Also found:</strong> v9 <code>getVisibleRange()</code> returns bar <em>indices</em>, not timestamps — <code>getVisibleRange()</code>, the <code>visibleRangeChange</code> event and <code>serialize().viewRange</code> now translate to ms, so dateRange sync / restore actually work.</td>
+</tr>
+<tr>
+<td>BUG-02</td>
+<td><code>windowMs()</code> = clamp(500 × period, ≥7 days, ≤20 000 × period).</td>
+</tr>
+<tr>
+<td>BUG-03</td>
+<td><code>armLive()</code> re-subscribes when Backward paging reaches <code>range.to</code>; live (unbounded) feeds also re-arm when a <code>jumpTo</code> window reaches &quot;now&quot;. Stale Backward pages after a reload are discarded.</td>
+</tr>
+<tr>
+<td>BUG-04</td>
+<td>Seed ends at <code>getRange().to</code> for bounded feeds; seed span = max(1 day, subscribing period). <strong>Also fixed:</strong> <code>MultiPeriodAggregator.keepMs</code> was frozen at 2h (computed before any period was added) and pruned the seed — now recomputed on <code>addPeriod</code>, floor 1 day.</td>
+</tr>
+<tr>
+<td>BUG-05</td>
+<td><code>BarBuilder</code> accepts <code>session</code> (uses <code>SessionClock</code>); <code>QuantPrimeDatafeed</code> passes NSE 09:15–15:30 IST. Matches backend 5m/15m/30m/1h buckets. <em>Not verified:</em> <code>1d</code> stamp (QP stores daily bars separately).</td>
+</tr>
+<tr>
+<td>BUG-06</td>
+<td><code>ChartManager.removeIndicator(chart, id)</code> fans out by name + main/sub-pane placement.</td>
+</tr>
+<tr>
+<td>BUG-07</td>
+<td>v9 fires <code>OnVisibleRangeChange</code> synchronously, so the echo guard is now held for the duration of <code>setVisibleRange</code> (try/finally) — no timer.</td>
+</tr>
+<tr>
+<td>BUG-08</td>
+<td>Markers without an explicit price on the forming bar re-anchor (<code>overrideOverlay</code>) when its high/low/close moves.</td>
+</tr>
+<tr>
+<td>BUG-09</td>
+<td>Tier-2 stubs emit <code>{ kind: &quot;series&quot;, retryable: false }</code> on the error channel; <code>plotSeries</code> returns <code>&quot;&quot;</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="priority-severity-matrix"><a class="anchor" href="#priority-severity-matrix">#</a>Priority Severity Matrix</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Issue</th>
+<th>Severity</th>
+<th>Component</th>
+<th>Location</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>BUG-01</strong></td>
+<td><code>setVisibleRange</code> inverse anchor &amp; 24h bar calculation</td>
+<td><strong>High (Critical UI)</strong></td>
+<td>View / Sync</td>
+<td><code>src/ChartController.ts:530-538</code></td>
+</tr>
+<tr>
+<td><strong>BUG-02</strong></td>
+<td>Hardcoded <code>WINDOW = 7 * DAY</code> lookback across all TFs</td>
+<td><strong>High (Data Loss / Blank Chart)</strong></td>
+<td>Datafeed / Paging</td>
+<td><code>src/ChartController.ts:26</code></td>
+</tr>
+<tr>
+<td><strong>BUG-03</strong></td>
+<td>Dead live WebSocket subscription after scrolling history</td>
+<td><strong>High (Stale Live Edge)</strong></td>
+<td>Datafeed / Lifecycle</td>
+<td><code>src/ChartController.ts:316-317</code></td>
+</tr>
+<tr>
+<td><strong>BUG-04</strong></td>
+<td><code>SharedDatafeed</code> historical seed fails on <code>Date.now()</code> &amp; 2h truncation</td>
+<td><strong>High (Data Integrity)</strong></td>
+<td>Multi-chart Data</td>
+<td><code>src/SharedDatafeed.ts:60-63</code></td>
+</tr>
+<tr>
+<td><strong>BUG-05</strong></td>
+<td><code>BarBuilder</code> timestamp desync on NSE 1h / 30m candles</td>
+<td><strong>Medium (Alignment Collision)</strong></td>
+<td>Aggregation</td>
+<td><code>src/BarBuilder.ts:24</code></td>
+</tr>
+<tr>
+<td><strong>BUG-06</strong></td>
+<td>Indicator sync asymmetry in <code>ChartManager</code> (Add vs Remove)</td>
+<td><strong>Medium (State Leak)</strong></td>
+<td>Multi-chart Grid</td>
+<td><code>src/ChartManager.ts:101-109</code></td>
+</tr>
+<tr>
+<td><strong>BUG-07</strong></td>
+<td>Fragile 60ms magic timer in <code>SyncController</code> dateRange sync</td>
+<td><strong>Medium (Echo / Jitter)</strong></td>
+<td>Synchronization</td>
+<td><code>src/SyncController.ts:105-108</code></td>
+</tr>
+<tr>
+<td><strong>BUG-08</strong></td>
+<td><code>TradeLayer</code> forming-bar marker anchor freezing</td>
+<td><strong>Low (Visual Precision)</strong></td>
+<td>Annotations</td>
+<td><code>src/tradeLayer.ts:101-107</code></td>
+</tr>
+<tr>
+<td><strong>BUG-09</strong></td>
+<td>Synchronous throw on Tier-2 stubs (<code>plotSeries</code> / <code>movePaneSeries</code>)</td>
+<td><strong>Low (Crash Risk)</strong></td>
+<td>Indicators</td>
+<td><code>src/ChartController.ts:345</code></td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="detailed-bug-descriptions-amp-remediation-plans"><a class="anchor" href="#detailed-bug-descriptions-amp-remediation-plans">#</a>Detailed Bug Descriptions &amp; Remediation Plans</h2>
+<h3 id="bug-01-setvisiblerange-window-miscalculation-amp-inverse-anc"><a class="anchor" href="#bug-01-setvisiblerange-window-miscalculation-amp-inverse-anc">#</a>BUG-01: <code>setVisibleRange</code> Window Miscalculation &amp; Inverse Anchor</h3>
+<ul>
+<li><strong>Location:</strong> <code>src/ChartController.ts#L530-L538</code></li>
+<li><strong>Code:</strong><pre><code class="language-ts">setVisibleRange(from: number, to: number): void {
+  const span = Math.max(1, to - from);
+  const width = this.el.clientWidth || 800;
+  const approxBars = Math.ceil(span / this.periodMs());
+  const space = Math.max(1, Math.floor(width / Math.max(1, approxBars)));
+  this.chart.setBarSpace(space);
+  this.chart.scrollToTimestamp(from);
+}
+</code></pre>
+</li>
+<li><strong>Root Cause &amp; Impact:</strong>
+<ol>
+<li><strong>Inverse Anchor:</strong> In KLineChart v9, <code>scrollToTimestamp(x)</code> positions <code>x</code> at the <strong>right edge of the viewport</strong> (as documented in TickLine's own findings). Calling <code>scrollToTimestamp(from)</code> places the start timestamp <code>from</code> at the right edge, causing the chart to display the range $(-\infty, from]$. The target window $[from, to]$ is completely pushed off-screen to the right.</li>
+<li><strong>Non-Continuous RTH Distortion:</strong> <code>approxBars = Math.ceil(span / this.periodMs())</code> assumes 24h continuous trading. For Indian markets (NSE: 09:15–15:30 = 375 mins/day), a 3-day weekend span (72 wall-clock hours) calculates as 4,320 bars instead of 1,125 bars. The candle bar-spacing <code>space</code> is underestimated by ~4×, collapsing candles into microscopic hairline slivers.</li>
+</ol>
+</li>
+<li><strong>Remediation:</strong>
+<ul>
+<li>Pin the right edge to <code>to</code> (<code>this.chart.scrollToTimestamp(to)</code>), or find data indices via <code>barIndexAtOrBefore</code> and use <code>scrollToDataIndex</code>.</li>
+<li>Calculate <code>approxBars</code> using loaded bars count within $[from, to]$ or session-aware bar count.</li>
+</ul>
+</li>
+</ul>
+<hr />
+<h3 id="bug-02-hardcoded-window-7-day-lookback-across-all-timeframes"><a class="anchor" href="#bug-02-hardcoded-window-7-day-lookback-across-all-timeframes">#</a>BUG-02: Hardcoded <code>WINDOW = 7 * DAY</code> Lookback Across All Timeframes</h3>
+<ul>
+<li><strong>Location:</strong> <code>src/ChartController.ts#L26, L115, L133, L303, L307</code></li>
+<li><strong>Root Cause &amp; Impact:</strong>
+<code>const WINDOW = 7 * DAY;</code> is used as both initial lookback and pagination step regardless of timeframe:
+<ul>
+<li><strong><code>1d</code> (Daily):</strong> 7 calendar days = <strong>~5 trading bars</strong>. Daily charts load virtually empty.</li>
+<li><strong><code>1w</code> (Weekly):</strong> 7 days = <strong>1 bar</strong>.</li>
+<li><strong><code>1m</code> (1-minute):</strong> 7 days = <strong>~2,600 bars</strong>.</li>
+<li><strong><code>1s</code> (1-second):</strong> 7 days = <strong>604,800 bars</strong> (risks crashing or locking up the browser thread).</li>
+</ul>
+</li>
+<li><strong>Remediation:</strong>
+Calculate dynamic lookback window based on target bars (e.g., minimum 300 to 500 bars):<pre><code class="language-ts">const TARGET_BARS = 300;
+const windowMs = Math.max(7 * DAY, this.periodMs() * TARGET_BARS);
+</code></pre>
+</li>
+</ul>
+<hr />
+<h3 id="bug-03-dead-live-websocket-state-after-scrolling-history"><a class="anchor" href="#bug-03-dead-live-websocket-state-after-scrolling-history">#</a>BUG-03: Dead Live WebSocket State After Scrolling History</h3>
+<ul>
+<li><strong>Location:</strong> <code>src/ChartController.ts#L316-L317</code></li>
+<li><strong>Root Cause &amp; Impact:</strong>
+When a user jumps to a historical timestamp (<code>jumpTo(ts)</code>), <code>atEnd</code> evaluates to <code>false</code> and <code>datafeedUnsub</code> is disconnected to prevent live bars from appending to mid-history.<br />
+However, as the user scrolls rightward and reaches the newest bar (handled via <code>LoadDataType.Backward</code> in <code>setLoadDataCallback</code>), <code>datafeedUnsub</code> is <strong>never re-subscribed</strong>. The chart remains permanently disconnected from live ticks until the user manually triggers a full reload (<code>setSymbol</code> or <code>setPeriod</code>).</li>
+<li><strong>Remediation:</strong>
+In <code>setLoadDataCallback</code> for <code>LoadDataType.Backward</code>, check if the loaded bars reach the live edge (<code>!more</code> or <code>newestBar.ts &gt;= range.to</code>). If reached and <code>!this.datafeedUnsub</code>, re-arm:<pre><code class="language-ts">this.datafeedUnsub = df.subscribe(this.symbol, this.period, (bar) =&gt; this.updateData(bar));
+</code></pre>
+</li>
+</ul>
+<hr />
+<h3 id="bug-04-shareddatafeed-historical-seed-fails-on-date-now-amp-"><a class="anchor" href="#bug-04-shareddatafeed-historical-seed-fails-on-date-now-amp-">#</a>BUG-04: <code>SharedDatafeed</code> Historical Seed Fails on <code>Date.now()</code> &amp; 2h Truncation</h3>
+<ul>
+<li><strong>Location:</strong> <code>src/SharedDatafeed.ts#L60-L63</code></li>
+<li><strong>Code:</strong><pre><code class="language-ts">const to = Date.now();
+const bars = await base.getBars(symbol, &quot;1m&quot;, to - seedMs, to);
+if (!hub.disposed) hub.agg.seed1m(bars);
+</code></pre>
+</li>
+<li><strong>Root Cause &amp; Impact:</strong>
+<ol>
+<li><strong>Historical Data:</strong> For historical backtests or replay feeds (where data ends in the past), <code>[Date.now() - seedMs, Date.now()]</code> returns <code>[]</code>. The <code>1m</code> spine is left unseeded, breaking the derive-from-base pipeline.</li>
+<li><strong>Truncation for Higher TFs:</strong> <code>seedMs</code> defaults to <code>2 * 3_600_000</code> (2 hours). For <code>4h</code> or <code>1d</code> charts in <code>ChartManager</code>, a 2-hour seed misses the morning session (09:15–13:30 IST). The resulting daily candle calculation drops the day's true Open, High, Low, and volume.</li>
+</ol>
+</li>
+<li><strong>Remediation:</strong>
+<ul>
+<li>If <code>base.getRange</code> is available, set <code>to = base.getRange(symbol, &quot;1m&quot;).to</code>.</li>
+<li>Dynamically scale <code>seedMs</code> to at least the largest active timeframe period or full session length (e.g. 1 full trading day).</li>
+</ul>
+</li>
+</ul>
+<hr />
+<h3 id="bug-05-barbuilder-timestamp-misalignment-on-nse-1h-30m-candl"><a class="anchor" href="#bug-05-barbuilder-timestamp-misalignment-on-nse-1h-30m-candl">#</a>BUG-05: <code>BarBuilder</code> Timestamp Misalignment on NSE 1h / 30m Candles</h3>
+<ul>
+<li><strong>Location:</strong> <code>demo/src/adapters/QuantPrimeDatafeed.ts#L62</code> and <code>src/BarBuilder.ts#L24</code></li>
+<li><strong>Root Cause &amp; Impact:</strong>
+<code>BarBuilder</code> uses a simple UTC midnight floor: <code>Math.floor(tick.ts / stepMs) * stepMs</code>.<br />
+For NSE (market opens 09:15 IST / 03:45 UTC):
+<ul>
+<li>QuantPrime backend DuckDB aligns 1h candles with <code>origin_offset_minutes = 225 mod width</code>, creating hourly buckets at <strong>09:15–10:15, 10:15–11:15 IST</strong>.</li>
+<li><code>BarBuilder</code> floors 03:45 UTC to <code>03:00 UTC</code> = <strong>08:30 IST</strong>, creating hourly buckets at <strong>08:30–09:30, 09:30–10:30 IST</strong>.<br />
+Live forming candles fail to merge into historical candles returned by <code>/history</code>, resulting in duplicate or misaligned bars.</li>
+</ul>
+</li>
+<li><strong>Remediation:</strong>
+Incorporate session origin offset into <code>BarBuilder</code> (or use <code>SessionClock.bucketOf(tick.ts, stepMs)</code> in <code>QuantPrimeDatafeed</code>).</li>
+</ul>
+<hr />
+<h3 id="bug-06-indicator-sync-asymmetry-in-chartmanager-add-vs-remov"><a class="anchor" href="#bug-06-indicator-sync-asymmetry-in-chartmanager-add-vs-remov">#</a>BUG-06: Indicator Sync Asymmetry in <code>ChartManager</code> (Add vs Remove)</h3>
+<ul>
+<li><strong>Location:</strong> <code>src/ChartManager.ts#L101-L109</code></li>
+<li><strong>Root Cause &amp; Impact:</strong>
+<code>ChartManager</code> implements <code>addIndicator()</code> which replicates indicators across sibling charts of the same symbol when <code>cfg.indicators === true</code>.<br />
+However, <code>ChartManager</code> has no <code>removeIndicator()</code> method. If a user deletes an indicator from one chart, sibling charts keep it permanently.</li>
+<li><strong>Remediation:</strong>
+Implement <code>removeIndicator(chart: ChartController, indicatorId: IndicatorId)</code> in <code>ChartManager</code> with sibling fan-out by indicator name.</li>
+</ul>
+<hr />
+<h3 id="bug-07-fragile-60ms-magic-timer-in-synccontroller-daterange-"><a class="anchor" href="#bug-07-fragile-60ms-magic-timer-in-synccontroller-daterange-">#</a>BUG-07: Fragile 60ms Magic Timer in <code>SyncController</code> DateRange Sync</h3>
+<ul>
+<li><strong>Location:</strong> <code>src/SyncController.ts#L105-L108</code></li>
+<li><strong>Root Cause &amp; Impact:</strong>
+Echo-suppression during date range sync relies on a hardcoded 60ms timer:<pre><code class="language-ts">c.setVisibleRange(e.from, e.to);
+setTimeout(() =&gt; this.suppressed.delete(c), 60);
+</code></pre>
+On slower devices or dense multi-pane charts where layout/render takes &gt;60ms, the suppression clears before <code>visibleRangeChange</code> fires on peer charts, triggering an echo-back jitter loop. Conversely, rapid smooth panning (16ms frames) can be inadvertently swallowed.</li>
+<li><strong>Remediation:</strong>
+Replace magic timer with a generation/token-based flag or synchronous boolean guard during event dispatch.</li>
+</ul>
+<hr />
+<h3 id="bug-08-tradelayer-forming-bar-marker-anchor-freezing"><a class="anchor" href="#bug-08-tradelayer-forming-bar-marker-anchor-freezing">#</a>BUG-08: <code>TradeLayer</code> Forming-Bar Marker Anchor Freezing</h3>
+<ul>
+<li><strong>Location:</strong> <code>src/tradeLayer.ts#L101-L107</code></li>
+<li><strong>Root Cause &amp; Impact:</strong>
+When a marker is placed without an explicit price (<code>m.price == null</code>), it anchors to the bar's <code>high</code> or <code>low</code>.<br />
+Once created, <code>syncMarkers</code> skips updating if <code>r.oid</code> already exists (<code>if (visible &amp;&amp; !r.oid)</code>). If the forming candle makes a higher high or lower low while live ticks arrive, the marker's anchor does not adjust and floats at stale price levels.</li>
+<li><strong>Remediation:</strong>
+For markers anchored to the latest active bar, update position with <code>overrideOverlay</code> when the bar's <code>high</code> or <code>low</code> expands.</li>
+</ul>
+<hr />
+<h3 id="bug-09-synchronous-throw-on-tier-2-stubs-plotseries-movepane"><a class="anchor" href="#bug-09-synchronous-throw-on-tier-2-stubs-plotseries-movepane">#</a>BUG-09: Synchronous Throw on Tier-2 Stubs (<code>plotSeries</code> / <code>movePaneSeries</code>)</h3>
+<ul>
+<li><strong>Location:</strong> <code>src/ChartController.ts#L345, L415</code></li>
+<li><strong>Root Cause &amp; Impact:</strong>
+<code>plotSeries</code>, <code>updateSeries</code>, <code>removeSeries</code>, and <code>movePaneSeries</code> call <code>todo(...)</code>, which throws a synchronous JavaScript <code>Error</code>. Per <code>ARCHITECTURE.md §10</code>, the library contract states that methods should not throw synchronously but emit via <code>emitError</code>.</li>
+<li><strong>Remediation:</strong>
+Convert synchronous throws to <code>emitError({ kind: &quot;series&quot;, op: ..., retryable: false })</code> or return graceful no-ops.</li>
+</ul>
+
+<p class="src">Generated from <code>TickLine/kb/archive/bugs-audit-2026-10-04.md</code> by <code>md2html.py</code> (skill <code>docs-diagrams:md-to-html</code>). Edit the Markdown and re-run; don't edit this file.</p>
+</main>
+</div>
+
+</body></html>

@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chart Library Analysis — KLineChart vs TradingView Lightweight Charts</title>
+<style>
+:root{--bg:#120d0a;--panel:#1b140f;--card:#2a1f17;--line:#4a392b;--accent:#f6c48f;--accent2:#e0a96d;
+  --fg:#ffffff;--fg2:#f1e6da;--muted:#c9b8a6;--code:#211812;--link:#7dd3fc;
+  --note:#7dd3fc;--tip:#4ade80;--important:#c084fc;--warning:#fbbf24;--caution:#f87171;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--fg2);
+  font-family:'Segoe UI Variable Text','Segoe UI Variable Display','Segoe UI','Aptos','Plus Jakarta Sans','Inter','Outfit',system-ui,-apple-system,sans-serif;
+  font-size:16px;line-height:1.65}
+.top{position:sticky;top:0;z-index:5;display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:12px 24px;
+  background:rgba(18,13,10,.9);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.brand{font-weight:700;color:var(--accent);letter-spacing:.06em;text-transform:uppercase;font-size:12px;margin-right:12px}
+.tab{color:var(--fg2);text-decoration:none;padding:6px 14px;border:1px solid var(--line);border-radius:999px;font-size:14px;transition:all .15s}
+.tab:hover{border-color:var(--accent);color:var(--fg)}
+.tab.on{background:var(--card);border-color:var(--accent);color:var(--fg);font-weight:600}
+.tab.ext,.tab.dir{border-style:dashed}
+.tab.up{color:var(--muted)}
+.wrap{display:grid;grid-template-columns:250px minmax(0,1fr);gap:40px;max-width:1300px;margin:0 auto;padding:32px 24px 80px}
+aside{position:sticky;top:80px;align-self:start;display:flex;flex-direction:column;gap:2px;max-height:calc(100vh - 100px);overflow:auto}
+aside a{color:var(--muted);text-decoration:none;font-size:13.5px;padding:6px 10px;border-left:2px solid var(--line);line-height:1.35}
+aside a.l3{padding-left:22px;font-size:13px}
+aside a:hover,aside a.on{color:var(--fg);border-left-color:var(--accent)}
+.side-h{margin:18px 0 4px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+main{min-width:0}
+h1{font-family:'Segoe UI Variable Display','Segoe UI',system-ui,sans-serif;color:var(--fg);font-size:34px;line-height:1.2;margin:0 0 18px;letter-spacing:-.01em;text-wrap:balance}
+h2{color:var(--fg);font-size:23px;margin:44px 0 14px;padding-top:18px;border-top:1px solid var(--line);position:relative;text-wrap:balance}
+h3{color:var(--accent);font-size:18px;margin:28px 0 10px;position:relative}
+h4{color:var(--fg);font-size:16px;margin:22px 0 8px}
+.anchor{position:absolute;left:-22px;color:var(--line);text-decoration:none;opacity:0;transition:opacity .15s}
+h2:hover .anchor,h3:hover .anchor{opacity:1}
+a{color:var(--link)}
+p,li{color:var(--fg2)}
+strong{color:var(--fg)}
+img{max-width:100%;border-radius:8px}
+hr{border:0;border-top:1px solid var(--line);margin:32px 0}
+code{font-family:'Cascadia Code','Cascadia Mono',Consolas,monospace;font-size:.88em;background:var(--code);border:1px solid var(--line);
+  border-radius:6px;padding:1px 6px;color:var(--accent)}
+pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:16px;overflow:auto}
+pre code{background:none;border:0;padding:0;color:var(--fg2)}
+blockquote{margin:0 0 20px;padding:14px 18px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px}
+blockquote p{margin:0 0 6px}blockquote p:last-child{margin:0}
+.callout.note{border-left-color:var(--note)}.callout.tip{border-left-color:var(--tip)}.callout.important{border-left-color:var(--important)}
+.callout.warning{border-left-color:var(--warning)}.callout.caution{border-left-color:var(--caution)}
+.ctag{display:block;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
+.note .ctag{color:var(--note)}.tip .ctag{color:var(--tip)}.important .ctag{color:var(--important)}.warning .ctag{color:var(--warning)}.caution .ctag{color:var(--caution)}
+.table-wrap{overflow-x:auto;margin:16px 0 22px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-numeric:tabular-nums}
+th{background:var(--card);color:var(--fg);text-align:left;font-weight:600;padding:10px 14px;border-bottom:1px solid var(--accent2)}
+td{padding:9px 14px;border-top:1px solid var(--line);vertical-align:top}
+tr:hover td{background:rgba(246,196,143,.05)}
+.fm{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0 0 24px;padding:14px 18px;background:var(--panel);border:1px solid var(--line);border-radius:12px;font-size:14px}
+.fm dt{color:var(--accent);font-weight:600}.fm dd{margin:0;color:var(--fg2);min-width:0;overflow-wrap:anywhere}
+.chip{display:inline-block;margin:0 6px 4px 0;padding:1px 9px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:13px}
+.diagram{margin:20px 0;padding:18px;background:var(--bg);border:1px solid var(--line);border-radius:12px;overflow-x:auto;
+  box-shadow:0 0 0 1px rgba(246,196,143,.05),0 8px 30px rgba(0,0,0,.35)}
+.diagram pre.mermaid{margin:0;border:0;background:none;display:flex;justify-content:center;color:transparent}
+.diagram pre.mermaid[data-processed]{color:inherit}
+.src{margin-top:56px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+@media (max-width:860px){
+  .wrap{grid-template-columns:1fr;gap:16px;padding:20px 16px 60px}
+  aside{position:static;max-height:none;flex-direction:row;flex-wrap:wrap;gap:6px}
+  aside a{border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+  .top{padding:10px 16px}
+  h1{font-size:27px}
+}
+</style>
+</head><body>
+<nav class="top"><span class="brand">TickLine</span><a class="tab up" href="../OVERVIEW.md">↑ kb</a><a class="tab" href="README.md">README</a><a class="tab" href="bugs-audit-2026-10-04.md">Bugs audit 2026 10 04</a><a class="tab on" href="chart_library_analysis.md">Chart library analysis</a><a class="tab" href="inputs_from_gemini.md">Inputs from gemini</a><a class="tab" href="other_analysis.md">Other analysis</a><a class="tab" href="PROGRESS-2026-10-04.md">PROGRESS 2026 10 04</a><a class="tab" href="spike.md">Spike</a></nav>
+<div class="wrap">
+<aside><a class="l2" href="#1-the-two-libraries-different-layers">1. The two libraries (different layers)</a><a class="l2" href="#2-klinechart-pro-does-not-solve-multi-chart-sync">2. KLineChart Pro — does NOT solve multi-chart sync</a><a class="l2" href="#3-multi-chart-sync-4-chart-grid">3. Multi-chart sync (4-chart grid)</a><a class="l2" href="#4-tradingview-parity-on-our-stack">4. TradingView parity on our stack</a><a class="l2" href="#5-recommendation">5. Recommendation</a></aside>
+<main>
+<h1>Chart Library Analysis — KLineChart vs TradingView Lightweight Charts</h1>
+<blockquote>
+<p>Supports <strong>D-023</strong> (charts: KLineChart). Captures the multi-chart sync + TradingView-parity analysis so we don't re-litigate. See <a href="../../../QuantPrime/kb/DECISIONS.md">DECISIONS.md</a>, <a href="../../../QuantPrime/kb/lld/LLD-3-frontend.md">lld/LLD-3-frontend.md</a>. Implementation: <a href="../../../QuantPrime/frontend/src/components/charts/PriceChart.tsx">../frontend/src/components/PriceChart.tsx</a>.</p>
+</blockquote>
+<h2 id="1-the-two-libraries-different-layers"><a class="anchor" href="#1-the-two-libraries-different-layers">#</a>1. The two libraries (different layers)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th><strong>KLineChart</strong> (our choice, D-023)</th>
+<th><strong>TradingView Lightweight Charts</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>License</td>
+<td>MIT</td>
+<td>Apache 2.0</td>
+</tr>
+<tr>
+<td>Layer</td>
+<td>Chart <strong>toolkit</strong> (batteries included)</td>
+<td>Rendering <strong>primitive</strong></td>
+</tr>
+<tr>
+<td>Drawing tools</td>
+<td>✅ Built-in overlay engine</td>
+<td>❌ DIY (fragile SVG)</td>
+</tr>
+<tr>
+<td>Built-in indicators</td>
+<td>✅ ~50+ (MA/EMA/MACD/RSI/BOLL/KDJ/VOL…)</td>
+<td>❌ None — compute + feed yourself</td>
+</tr>
+<tr>
+<td>Multi-pane (sub-windows)</td>
+<td>✅ Native</td>
+<td>⚠️ Newer/limited</td>
+</tr>
+<tr>
+<td>Bundle / perf</td>
+<td>~45 KB, very good</td>
+<td>~35 KB, leanest</td>
+</tr>
+<tr>
+<td>API stability</td>
+<td>More churn (pinned <code>9.8.12</code>; v10 has breaking changes)</td>
+<td>Very stable, first-party</td>
+</tr>
+<tr>
+<td>Cross-chart sync APIs</td>
+<td>⚠️ Possible, manual</td>
+<td>✅ Purpose-built + documented</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Decision rationale (D-023):</strong> KLineChart's built-in <strong>drawing tools + indicators</strong> are the expensive-to-build TradingView features, and they're free on this base. Lightweight is smaller/faster but would force us to hand-roll both. Net custom-code bill is lower on KLineChart for a full terminal.</p>
+<h2 id="2-klinechart-pro-does-not-solve-multi-chart-sync"><a class="anchor" href="#2-klinechart-pro-does-not-solve-multi-chart-sync">#</a>2. KLineChart Pro — does NOT solve multi-chart sync</h2>
+<ul>
+<li><code>@klinecharts/pro</code> is <strong>free/open-source (Apache 2.0)</strong>, not a paid tier. It's a polished <strong>single-chart UI shell</strong> (symbol search, period bar, indicator/drawing UI, settings, themes, <strong>Datafeed interface</strong>) on top of core.</li>
+<li>Each <code>new KLineChartPro()</code> is <strong>one chart</strong>. Its &quot;multi-pane&quot; = panes <em>inside</em> one chart, <strong>not</strong> a grid of charts.</li>
+<li>❌ No multi-chart grid, no linked charts, no cross-chart crosshair/zoom sync.</li>
+<li>Worse for us: its wrapper hides the underlying instance we need for sync hooks, and we'd lose our custom drawing toolbar.</li>
+<li>✅ Worth <strong>borrowing</strong>: its <strong>Datafeed interface</strong> <code>(symbol, period) → history + realtime</code> (write a <code>KiteDatafeed</code>).</li>
+</ul>
+<h2 id="3-multi-chart-sync-4-chart-grid"><a class="anchor" href="#3-multi-chart-sync-4-chart-grid">#</a>3. Multi-chart sync (4-chart grid)</h2>
+<p><strong>Neither library has built-in multi-chart linking.</strong> Sync is always an <strong>app-layer</strong> job — a shared store driving each instance. Two buckets:</p>
+<p><strong>A. Config sync (state-driven) → KLineChart easier</strong>
+TF/interval, indicators, markers. You push state to all charts. KLineChart wins because indicators/overlays are built-in (one-line <code>createIndicator</code>); Lightweight makes you own every indicator's math.</p>
+<p><strong>B. Interaction sync (event-driven) → Lightweight's APIs cleaner</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Sync</th>
+<th>KLineChart</th>
+<th>Lightweight</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Crosshair (hover → highlight same time)</td>
+<td><code>subscribeAction('crosshair')</code></td>
+<td>✅ <code>subscribeCrosshairMove</code> / <code>setCrosshairPosition</code></td>
+</tr>
+<tr>
+<td>Zoom / pan / visible range</td>
+<td><code>subscribeAction('scroll'/'zoom')</code> + <code>scrollToTimestamp</code></td>
+<td>✅ <code>subscribeVisibleLogicalRangeChange</code> / <code>setVisibleLogicalRange</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Cross-timeframe gotcha:</strong> the reference layout mixes TFs (1h/4h). Sync by <strong>logical index breaks</strong> across TFs; sync by <strong>timestamp works</strong> (crosshair snaps to the containing bar). Design sync around timestamps.</p>
+<h2 id="4-tradingview-parity-on-our-stack"><a class="anchor" href="#4-tradingview-parity-on-our-stack">#</a>4. TradingView parity on our stack</h2>
+<p>~90% of TradingView's <em>chart</em> surface is reachable on KLineChart core, because the two hardest pieces (indicators, drawing tools) are built in.</p>
+<p><strong>Free on KLineChart:</strong> candle/line/area, indicators, drawing tools, multi-pane, crosshair, realtime, themes, mobile.
+<strong>Custom indicators:</strong> handled by our <strong>backend Python (Pine-like) engine</strong> computing series → chart (our Pine-Script analogue).
+<strong>Borrow Lightweight's API <em>shape</em> (not code):</strong> <code>subscribeVisibleLogicalRangeChange</code>/<code>setVisibleLogicalRange</code> (zoom sync) · <code>subscribeCrosshairMove</code>/<code>setCrosshairPosition</code> (crosshair sync) · <code>createPriceLine</code> (entry/SL/TP lines) · <code>setMarkers()</code> (signal markers).
+<strong>Borrow KLineChart Pro:</strong> Datafeed interface.</p>
+<p><strong>Genuine gaps — we build these (same effort in any library):</strong></p>
+<ol>
+<li>Multi-chart grid + link-groups (TradingView colored-link feature)</li>
+<li><code>ChartSyncController</code> (shared store + per-instance adapter driving all panes)</li>
+<li>Symbol search (over our instruments table)</li>
+<li>Bar replay (incremental feed)</li>
+<li>Chart state persistence (drawings + layout → SQLite KV, per D-024)</li>
+</ol>
+<h2 id="5-recommendation"><a class="anchor" href="#5-recommendation">#</a>5. Recommendation</h2>
+<ul>
+<li><strong>Stay on KLineChart core</strong> (D-023). Don't adopt Pro (doesn't solve sync, removes control).</li>
+<li>Build a small library-agnostic <strong><code>ChartSyncController</code></strong> (store + thin per-instance adapter via KLineChart <code>subscribeAction</code>). Keeps a future Lightweight swap cheap.</li>
+<li>Default to <strong>opt-in sync</strong> (TradingView-style link groups): always sync symbol + markers; make TF/indicators/crosshair/zoom toggleable — a 4-pane view is usually for seeing 4 <em>different</em> TFs.</li>
+<li>Shape sync/datafeed/marker/price-line APIs after Lightweight + Pro so borrowed patterns stay clean, not Frankenstein.</li>
+</ul>
+<p><strong>Next step:</strong> spec <code>ChartSyncController</code> + <code>Datafeed</code> TypeScript contracts into <a href="../../../QuantPrime/kb/lld/LLD-3-frontend.md">lld/LLD-3-frontend.md</a>.</p>
+
+<p class="src">Generated from <code>TickLine/kb/archive/chart_library_analysis.md</code> by <code>md2html.py</code> (skill <code>docs-diagrams:md-to-html</code>). Edit the Markdown and re-run; don't edit this file.</p>
+</main>
+</div>
+
+</body></html>
