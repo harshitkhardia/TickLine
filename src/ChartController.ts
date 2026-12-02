@@ -138,6 +138,7 @@ export class ChartController {
   private order: string[] = []; // indicators / studies / series in the order they were added
   private changePending = false; // objectsChange is coalesced per microtask
   private barsPending = false;   // barsChange too
+  private studyTimer: ReturnType<typeof setTimeout> | null = null; // pushed bars → re-run studies (debounced)
   private overlays = new Map<DrawingId, OverlayRec>();
   private panes = new Map<PaneId, PaneRec>(); // incl. MAIN_PANE once materialized
   private series = new Map<SeriesId, SeriesRec>(); // Tier-2 host-computed series
@@ -177,7 +178,7 @@ export class ChartController {
     this.el = el;
     if (theme.background) el.style.background = theme.background;
     this.lightUi = opts.theme === "light";
-    this.trade = new TradeLayer(c, () => this.periodMs());
+    this.trade = new TradeLayer(c, () => this.periodMs(), () => this.opts.datafeed?.knownUntil?.() ?? null);
     this.panes.set(MAIN_PANE, { live: true, sticky: true });
 
     // Load-more callback. KLineChart v9 direction semantics (verified in
@@ -435,6 +436,7 @@ export class ChartController {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    if (this.studyTimer != null) clearTimeout(this.studyTimer);
     this.syncBinder?.remove(this);
     this.datafeedUnsub?.();
     this.datafeedUnsub = null;
@@ -474,7 +476,24 @@ export class ChartController {
 
   // ---- Data
   setData(bars: Bar[]): void { this.chart.applyNewData(bars.map(toKLine)); this.trade.sync(); this.barsChanged(); }
-  updateData(bar: Bar): void { this.chart.updateData(toKLine(bar)); this.trade.sync(); this.barsChanged(); }
+  updateData(bar: Bar): void {
+    const list = this.chart.getDataList?.() ?? [];
+    const opened = !list.length || bar.ts > list[list.length - 1].timestamp;   // a new candle, not an update of the last
+    this.chart.updateData(toKLine(bar)); this.trade.sync(); this.barsChanged();
+    if (opened && (this.studiesFollowLoaded() || this.known() != null)) this.scheduleStudies();
+  }
+  /** Pushed bars (live, replay steps) never page, so nothing else re-runs the studies over the loaded bars.
+   *  Throttled: at most one run per 250 ms, and never while a run is still in flight (a newer request would drop the
+   *  older result as stale, so with slow requests nothing would ever land during play): it waits and runs once after. */
+  private scheduleStudies(): void {
+    if (this.studyTimer != null || this.disposed || !this.studies.size) return;
+    this.studyTimer = setTimeout(() => {
+      this.studyTimer = null;
+      if (this.disposed) return;
+      if ([...this.studies.values()].some((r) => r.status === "loading")) { this.scheduleStudies(); return; }
+      this.computeStudies();
+    }, 250);
+  }
   prependData(bars: Bar[]): void { for (const b of bars) this.chart.updateData(toKLine(b)); this.trade.sync(); this.barsChanged(); } // older bars: upsert by timestamp
   clearData(): void { this.chart.clearData(); this.trade.sync(); this.barsChanged(); }
 
@@ -728,6 +747,8 @@ export class ChartController {
   }
   /** Live feeds, and charts with studySpan "loaded": studies cover the loaded bars, not the feed. */
   private studiesFollowLoaded(): boolean { return this.opts.studySpan === "loaded" || !this.feedRange(); }
+  /** Replay: the instant the market is known up to (null outside replay). */
+  private known(): number | null { return this.opts.datafeed?.knownUntil?.() ?? null; }
   private computeStudies(): void { for (const rec of this.studies.values()) void this.computeStudy(rec); }
   /** A study's result belongs to one symbol/period: a reload onto another drops it right away. */
   private resetStudies(): void {
@@ -744,10 +765,15 @@ export class ChartController {
     const provider = this.opts.studies;
     const range = this.studyRange();
     if (!provider || !rec.schema || !this.symbol || !range) return; // runs again after the next load
-    const req = { id: rec.studyId, symbol: this.symbol, period: this.period, from: range.from, to: range.to, inputs: { ...rec.inputs } };
-    const key = JSON.stringify([req.symbol, req.period, req.inputs]);
-    // A result (or a request in flight) over a span that covers this range still applies: shapes
-    // carry `born`, so a replay cursor clipping the feed's range only hides what isn't known yet.
+    const known = this.known();
+    const req = { id: rec.studyId, symbol: this.symbol, period: this.period, from: range.from, to: range.to, inputs: { ...rec.inputs }, ...(known != null ? { known } : {}) };
+    // Replay recomputes at each cursor: `born` alone can't hide what a later bar changed in an older shape (its end,
+    // its style, the newest-N choice). Outside replay a result over a span that covers this range still applies.
+    const key = JSON.stringify([req.symbol, req.period, req.inputs, known]);
+    if (known != null && rec.result && (rec.known == null || rec.known > known)) {   // it knows bars after the cursor
+      rec.result = null;
+      this.renderStudy(rec);
+    }
     const covered = rec.span && rec.span.from <= req.from && rec.span.to >= req.to;
     if (!force && rec.key === key && covered && rec.status !== "error") return;
     rec.key = key;
@@ -760,6 +786,7 @@ export class ChartController {
       const res = await provider.compute(req);
       if (this.disposed || this.studies.get(rec.id) !== rec || seq !== rec.seq) return;
       rec.result = res;
+      rec.known = known ?? undefined;
       rec.status = "ready";
       this.renderStudy(rec);
       this.changed();

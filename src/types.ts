@@ -129,11 +129,12 @@ export type Shape =
 // ---- Studies (host-computed indicators with declared settings; see StudyProvider) ----------
 // A study declares its settings as data (like Pine's input.*): TickLine renders the settings
 // dialog and the legend from this schema, and never needs to know what the study computes.
+// `when`: keys of bool inputs; the input is listed only while one of them is on.
 export type StudyInput =
-  | { kind: "int" | "float"; key: string; label: string; default: number; min?: number; max?: number; step?: number }
-  | { kind: "bool"; key: string; label: string; default: boolean; legend?: boolean }
-  | { kind: "choice"; key: string; label: string; default: string; options: string[] }
-  | { kind: "timeframe" | "string"; key: string; label: string; default: string };
+  | { kind: "int" | "float"; key: string; label: string; group?: string; when?: string[]; default: number; min?: number; max?: number; step?: number }
+  | { kind: "bool"; key: string; label: string; group?: string; when?: string[]; default: boolean; legend?: boolean }
+  | { kind: "choice"; key: string; label: string; group?: string; when?: string[]; default: string; options: string[] }
+  | { kind: "timeframe" | "string"; key: string; label: string; group?: string; when?: string[]; default: string };
 export type StudyInputValue = number | string | boolean;
 
 /** A styleable output: shapes / series tagged with this `key` take its colours. */
@@ -175,6 +176,8 @@ export interface StudyRequest {
   from: number;
   to: number;
   inputs: Record<string, StudyInputValue>;
+  /** Replay only: compute from bars that have closed by this instant, whatever `to` says. */
+  known?: number;
 }
 export interface StudyResult {
   shapes?: Shape[];

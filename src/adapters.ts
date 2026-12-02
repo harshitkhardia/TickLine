@@ -18,6 +18,10 @@ export interface Datafeed {
    *  it so the chart opens at the data's END (not `Date.now()`) and can page NEWER bars
    *  when scrolled right after a `jumpTo`. Live feeds omit it. */
   getRange?(symbol: string, period: Period): { from: number; to: number } | null;
+  /** Optional (replay): the time the market is known up to (the end of the cursor's base bar), or null when not
+   *  replaying. A study shape decided by a bar that hasn't closed by then stays hidden, even though the study was
+   *  computed from that bar's complete data. */
+  knownUntil?(): number | null;
 }
 
 // INDICATORS (Tier 2 only — MTF / parity / backtest-safe / custom). Standard

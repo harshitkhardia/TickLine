@@ -129,3 +129,45 @@ describe("legend", () => {
     expect(c.element.querySelector(".tl-legend")).toBeNull();
   });
 });
+
+describe("settings dialog input groups", () => {
+  const headers = () => [...document.querySelectorAll(".tl-dlg-body .tl-sub")].map((e) => e.textContent);
+  const open = (inputs: ObjectSettings["schema"]["inputs"]) => {
+    const f = fakeChart();
+    const s = f.cur();
+    s.schema.inputs = inputs;
+    (f.chart as unknown as { getSettings: () => ObjectSettings }).getSettings = () => structuredClone(s);
+    openSettings(f.chart, "x");
+  };
+  it("renders a header per group in first-appearance order, ungrouped first", () => {
+    open([
+      { kind: "int", key: "a", label: "A", default: 1, group: "Zed" },
+      { kind: "bool", key: "u", label: "U", default: true },
+      { kind: "int", key: "b", label: "B", default: 1, group: "Alpha" },
+      { kind: "int", key: "c", label: "C", default: 1, group: "Zed" },
+    ]);
+    expect(headers()).toEqual(["Zed", "Alpha"]);
+    expect([...document.querySelectorAll(".tl-dlg-body label")].map((l) => l.textContent)).toEqual(["U", "A", "C", "B"]);
+    button("Cancel").click();
+  });
+  it("lists a `when` input (and its header) only while one of its switches is on", () => {
+    open([
+      { kind: "bool", key: "n", label: "Enable", default: true, group: "Enable" },
+      { kind: "bool", key: "m", label: "Other", default: false, group: "Enable" },
+      { kind: "int", key: "a", label: "A", default: 1, group: "Rules", when: ["m", "k"] },
+    ]);
+    const box = () => document.getElementById("tl-in-m") as HTMLInputElement;
+    expect(headers()).toEqual(["Enable"]);
+    box().click();
+    expect(headers()).toEqual(["Enable", "Rules"]);
+    expect(document.activeElement).toBe(box());
+    box().click();
+    expect(headers()).toEqual(["Enable"]);
+    button("Cancel").click();
+  });
+  it("renders no header when nothing is grouped", () => {
+    open([{ kind: "int", key: "a", label: "A", default: 1 }]);
+    expect(headers()).toEqual([]);
+    button("Cancel").click();
+  });
+});

@@ -70,9 +70,15 @@ export function openSettings(chart: ChartController, id: string, opts: SettingsD
   }
 
   function renderInputs(): void {
-    for (const inp of schema.inputs) {
-      const lab = h("label", { for: `tl-in-${inp.key}` }, inp.label);
-      body.append(lab, inputField(inp));
+    // ungrouped first, then one section per group in order of first appearance
+    const listed = schema.inputs.filter((i) => !i.when || i.when.some((k) => inputs[k]));
+    const groups = [...new Set(listed.map((i) => i.group).filter((g): g is string => !!g))];
+    for (const g of [undefined, ...groups]) {
+      if (g) body.append(h("div", { class: "tl-sub" }, g));
+      for (const inp of listed.filter((i) => i.group === g || (!g && !i.group))) {
+        const lab = h("label", { for: `tl-in-${inp.key}` }, inp.label);
+        body.append(lab, inputField(inp));
+      }
     }
   }
   function inputField(inp: StudyInput): HTMLElement {
@@ -81,7 +87,16 @@ export function openSettings(chart: ChartController, id: string, opts: SettingsD
     if (inp.kind === "bool") {
       const c = h("input", { id: idAttr, type: "checkbox", class: "tl-chk" });
       c.checked = Boolean(v);
-      c.onchange = () => { inputs[inp.key] = c.checked; applyInputs(true); };
+      c.onchange = () => {
+        inputs[inp.key] = c.checked;
+        applyInputs(true);
+        if (schema.inputs.some((i) => i.when?.includes(inp.key))) {   // other inputs appear / go: redraw, keep the place
+          const top = body.scrollTop;
+          show();
+          body.scrollTop = top;
+          document.getElementById(idAttr)?.focus({ preventScroll: true });
+        }
+      };
       return c;
     }
     if (inp.kind === "choice") {

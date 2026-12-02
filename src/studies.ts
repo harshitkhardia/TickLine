@@ -23,6 +23,7 @@ export interface StudyRec {
   result: StudyResult | null;
   seq: number;                          // guards against an older compute landing last
   key?: string;                         // symbol / period / inputs of the result held or in flight
+  known?: number;   // the result was computed in replay, up to this instant (undefined: from everything)
   span?: { from: number; to: number };  // the range that result covers (a narrower one reuses it)
   target?: string;                      // "symbol|period" that request was for
   paneId: PaneId;                       // where its series go ("candle_pane" for overlays)

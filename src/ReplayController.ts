@@ -90,6 +90,10 @@ export class ReplayController implements Datafeed {
     return bars;
   }
 
+  knownUntil(): number | null {
+    return this.cursor == null ? null : this.cursor + periodToMs(this.opts.base);
+  }
+
   getRange(symbol: string, period: Period): { from: number; to: number } | null {
     const r = this.inner.getRange?.(symbol, period) ?? null;
     if (this.cursor == null) return r;

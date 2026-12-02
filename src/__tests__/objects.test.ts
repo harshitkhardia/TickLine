@@ -226,6 +226,43 @@ describe("studies", () => {
     expect(reqs).toHaveLength(2);
   });
 
+  it("replay recomputes at every cursor and drops a result that knows later bars", async () => {
+    const { p, reqs } = provider();
+    mock = makeChart();
+    mock.chart.__data = BARS.map((b) => ({ timestamp: b.ts, ...b }));
+    let known: number | null = null;
+    const pending: (() => void)[] = [];
+    let hold = false;
+    const slow = { ...p, compute: async (r: StudyRequest) => { const out = p.compute(r); if (hold) await new Promise<void>((ok) => pending.push(ok)); return out; } };
+    const chart = createChart(document.createElement("div"), {
+      datafeed: { getBars: async () => BARS, subscribe: () => () => {}, getRange: () => ({ from: BARS[0].ts, to: BARS[3].ts }), knownUntil: () => known },
+      studies: slow,
+    } as never);
+    await chart.setSymbol("NIFTY"); await flush();
+    chart.addStudy("cp");
+    await flush(); await flush();
+    expect(reqs).toHaveLength(1);
+    expect(reqs[0].known).toBeUndefined();
+    const removed = () => mock.calls.filter((c) => c.method === "removeOverlay").length;
+    const before = removed();
+    known = BARS[1].ts + M; hold = true;                    // replay starts: the full-run result goes at once
+    await chart.refresh(); await flush();
+    expect(reqs).toHaveLength(2);
+    expect(reqs[1].known).toBe(known);
+    expect(removed()).toBeGreaterThan(before);
+    hold = false; pending.forEach((ok) => ok()); await flush();
+    known = BARS[2].ts + M;                                 // a step: a new candle recomputes although the feed is bounded
+    mock.chart.__data = mock.chart.__data.slice(0, 3);
+    mock.chart.updateData = (k: any) => mock.chart.__data.push(k);
+    chart.updateData(BARS[3]);
+    await new Promise((r) => setTimeout(r, 300)); await flush();
+    expect(reqs).toHaveLength(3);
+    expect(reqs[2].known).toBe(known);
+    known = null;                                           // replay stops: everything again
+    await chart.refresh(); await flush();
+    expect(reqs[3].known).toBeUndefined();
+  });
+
   it('studySpan "loaded" computes over the loaded bars, not a long bounded feed', async () => {
     const { p, reqs } = provider();
     mock = makeChart();
@@ -239,6 +276,75 @@ describe("studies", () => {
     await flush(); await flush();
     expect(reqs).toHaveLength(1);
     expect(reqs[0].from).toBe(BARS[0].ts);                  // the first loaded bar, not the feed's start
+  });
+
+  it('studySpan "loaded": a pushed new candle (live / replay step) re-computes over the longer span', async () => {
+    const { p, reqs } = provider();
+    mock = makeChart();
+    mock.chart.__data = BARS.slice(0, 3).map((b) => ({ timestamp: b.ts, ...b }));
+    mock.chart.updateData = (k: any) => {          // append / replace like klinecharts
+      const d = mock.chart.__data; if (d.length && d[d.length - 1].timestamp === k.timestamp) d[d.length - 1] = k; else d.push(k);
+    };
+    const chart = createChart(document.createElement("div"), {
+      datafeed: { getBars: async () => BARS.slice(0, 3), subscribe: () => () => {} },
+      studies: p, studySpan: "loaded",
+    } as never);
+    await chart.setSymbol("NIFTY"); await flush();
+    chart.addStudy("cp");
+    await flush(); await flush();
+    expect(reqs).toHaveLength(1);
+    chart.updateData(BARS[2]);                        // the last candle updating: no re-run
+    await new Promise((r) => setTimeout(r, 300)); await flush();
+    expect(reqs).toHaveLength(1);
+    chart.updateData(BARS[3]);                        // a new candle (and a burst of one more update)
+    chart.updateData(BARS[3]);
+    await new Promise((r) => setTimeout(r, 300)); await flush();
+    expect(reqs).toHaveLength(2);
+    expect(reqs[1].to).toBeGreaterThan(reqs[0].to);
+  });
+
+  it("a pushed candle waits for a study run still in flight instead of dropping it (review R2-3)", async () => {
+    const reqs: StudyRequest[] = [];
+    let release: (() => void) | null = null;
+    const p: StudyProvider = {
+      list: async () => [SCHEMA],
+      compute: (req) => { reqs.push(req); return new Promise((res) => { release = () => res({ shapes: [] }); }); },
+    };
+    mock = makeChart();
+    mock.chart.__data = BARS.slice(0, 3).map((b) => ({ timestamp: b.ts, ...b }));
+    mock.chart.updateData = (k: any) => { const d = mock.chart.__data; if (d[d.length - 1].timestamp === k.timestamp) d[d.length - 1] = k; else d.push(k); };
+    const chart = createChart(document.createElement("div"), {
+      datafeed: { getBars: async () => BARS.slice(0, 3), subscribe: () => () => {} }, studies: p, studySpan: "loaded",
+    } as never);
+    await chart.setSymbol("NIFTY"); await flush();
+    chart.addStudy("cp"); await flush(); await flush();
+    expect(reqs).toHaveLength(1);                     // in flight
+    chart.updateData(BARS[3]);
+    await new Promise((r) => setTimeout(r, 600)); await flush();
+    expect(reqs).toHaveLength(1);                     // waited, didn't start a second run over the first
+    release!(); await flush();
+    await new Promise((r) => setTimeout(r, 300)); await flush();
+    expect(reqs).toHaveLength(2);                     // ran once the first landed
+  });
+
+  it("replay: a shape born on a bar still forming at the cursor stays hidden until that bar closes (review R2-1)", async () => {
+    let known: number | null = BARS[2].ts + 30_000;   // the cursor is half way through the last (1m) bar
+    const p: StudyProvider = {
+      list: async () => [SCHEMA],
+      compute: async () => ({ shapes: [{ kind: "segment", t1: BARS[0].ts, p1: 1, t2: BARS[2].ts, p2: 1, style: "bos", born: BARS[2].ts }] }),
+    };
+    mock = makeChart();
+    mock.chart.__data = BARS.slice(0, 3).map((b) => ({ timestamp: b.ts, ...b }));
+    const chart = createChart(document.createElement("div"), {
+      datafeed: { getBars: async () => BARS.slice(0, 3), subscribe: () => () => {}, knownUntil: () => known }, studies: p,
+    } as never);
+    await chart.setSymbol("NIFTY"); await flush();
+    chart.addStudy("cp"); await flush(); await flush();
+    expect(created("tlSegment")).toHaveLength(0);     // decided by bar 2's close, which hasn't happened at the cursor
+    known = BARS[2].ts + M;                           // bar 2 closes
+    chart.updateData(BARS[2]); await flush();
+    expect(created("tlSegment")).toHaveLength(1);
+    known = null;                                     // not replaying: unchanged behaviour
   });
 
   it("reports declared values at or before a bar", async () => {

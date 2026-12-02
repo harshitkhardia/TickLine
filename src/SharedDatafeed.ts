@@ -87,6 +87,7 @@ export function createSharedDatafeed(base: Datafeed, opts: SharedDatafeedOptions
     },
     // bounded (historical) host feeds keep their span through the hub
     ...(base.getRange ? { getRange: (symbol: string, period: Period) => base.getRange!(symbol, period) } : {}),
+    ...(base.knownUntil ? { knownUntil: () => base.knownUntil!() } : {}),
     subscribe(symbol, period, onBar): Unsubscribe {
       const hub = getHub(symbol);
       if (!hub.agg.hasPeriod(period)) hub.agg.addPeriod(period);

@@ -44,7 +44,7 @@ export class TradeLayer {
   private shapes = new Map<string, ShapeRec[]>();   // setId → its shapes
   private hidden = new Set<AnnotationKind>();        // groups the user hid (object tree eye)
 
-  constructor(private chart: Chart, private periodMs: () => number) {}
+  constructor(private chart: Chart, private periodMs: () => number, private knownUntil: () => number | null = () => null) {}
 
   /** Hide / show a whole annotation group; it keeps its data. */
   setHidden(kind: AnnotationKind, hidden: boolean): void {
@@ -133,10 +133,13 @@ export class TradeLayer {
   }
 
   private syncShapes(first: number, lastEnd: number): void {
+    // replay: a shape is decided at its born bar's close; while that bar is still forming at the cursor it stays hidden
+    // (studies are computed from the lake's complete bars, so the forming bar's shapes already "know" its close)
+    const known = this.knownUntil(), pMs = this.periodMs();
     for (const recs of this.shapes.values()) {
       for (const r of recs) {
         // born: unknown before that bar, so replay reveals it only once it gets there
-        const visible = r.from < lastEnd && r.to >= first && r.born < lastEnd;
+        const visible = r.from < lastEnd && r.to >= first && r.born < lastEnd && (known == null || r.born + pMs <= known);
         if (visible && !r.oid) {
           const s = r.s;
           if (s.kind === "segment") {
